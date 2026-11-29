@@ -104,7 +104,8 @@ export function restoreStarters(): number {
 // Add the starter sessions once, on first launch (also for users who already had sessions).
 try {
   if (localStorage.getItem(SEEDED_KEY) !== '1') {
-    sessions = [...sessions, ...missingStarters().map(cloneStarter)]
+    // Through withItemIds, so the stored starter items get ids like every other session item.
+    sessions = withItemIds([...sessions, ...missingStarters().map(cloneStarter)])
     localStorage.setItem(KEY, JSON.stringify({ version: VERSION, sessions }))
     localStorage.setItem(SEEDED_KEY, '1')
   }
@@ -155,23 +156,40 @@ export function duplicateSession(id: string, name?: string): Session | undefined
 /** Backup file: sessions plus favourites and history, so moving to another device or domain keeps everything. */
 export const exportJson = () => JSON.stringify({ version: VERSION, sessions, favorites: getFavorites(), history: getHistory() }, null, 2)
 
-/** Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input. */
+/** What a session is made of, ignoring its id and item ids (used to recognise a session that is already here). */
+const contentKey = (s: Session) =>
+  JSON.stringify([s.name, s.defaultSetRestSec, s.defaultTransitionSec,
+    s.items.map((i) => [i.exerciseId, i.value, i.sets, i.restAfterSec ?? null, i.gear ?? null, i.note ?? null])])
+
+/**
+ * Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input.
+ * A session keeps its id when that id is free here, so imported history still points at it (suggestion, Copy) and an
+ * imported starter stays a starter (its name follows the language). A session that is already here unchanged (e.g. the
+ * starters seeded on a fresh device, or the same backup imported twice) is skipped; a changed one is added as a copy.
+ */
 export function importJson(text: string): { sessions: number; history: number } {
   const data = JSON.parse(text)
   if (!data || !Array.isArray(data.sessions)) throw new Error('Not a workout export file')
+  const byId = new Map(sessions.map((s) => [s.id, s]))
   const added: Session[] = []
   for (const raw of data.sessions) {
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
-    added.push({
-      id: newId(),
+    const session: Session = {
+      id: '',
       // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
       name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
-    })
+    }
+    const rawId = typeof raw.id === 'string' && raw.id ? raw.id : undefined
+    const existing = rawId ? byId.get(rawId) : undefined
+    if (existing && contentKey(existing) === contentKey(session)) continue
+    session.id = rawId && !existing ? rawId : newId()
+    byId.set(session.id, session)
+    added.push(session)
   }
-  commit([...sessions, ...added])
+  if (added.length) commit([...sessions, ...added])
   if (data.favorites !== undefined) importFavorites(data.favorites)
   const history = importHistory(data.history)
   // Imported history can satisfy milestones (e.g. "10 sessions"); unlock them now rather than after the next workout.
