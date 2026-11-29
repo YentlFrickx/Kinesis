@@ -89,6 +89,7 @@ export function Player({ id }: { id: string }) {
   const lastSec = useRef<number | null>(null)
   const activeMs = useRef(restored?.activeMs ?? 0)
   const recorded = useRef(false)
+  const ended = useRef(false) // "End" was chosen: nothing may save the run again before the player unmounts
   const [reward, setReward] = useState<{ milestones: MilestoneId[]; comeback: number } | null>(null)
   const nav = (fn: () => void) => { interrupt.current = true; fn() }
 
@@ -100,7 +101,7 @@ export function Player({ id }: { id: string }) {
   snap.current = state
   const persist = useCallback(() => {
     const st = snap.current
-    if (!session || st.finished || steps.length === 0) return
+    if (!session || st.finished || steps.length === 0 || ended.current) return
     saveRun({
       sessionId: session.id, signature: sessionSignature(session), index: st.index,
       remainingMs: Number.isFinite(st.remainingMs) ? st.remainingMs : null,
@@ -364,7 +365,7 @@ export function Player({ id }: { id: string }) {
         <Sheet title={t('player.quitTitle')} onClose={() => setSheet(null)}>
           <p className="meta">{t('player.quitBody')}</p>
           <button className="btn primary" onClick={() => setSheet(null)}>{t('player.keepGoing')}</button>
-          <button className="btn" onClick={() => { clearRun(); go('/') }}>{t('player.end')}</button>
+          <button className="btn" onClick={() => { ended.current = true; clearRun(); go('/') }}>{t('player.end')}</button>
         </Sheet>
       )}
       {sheet === 'settings' && (

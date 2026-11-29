@@ -38,10 +38,12 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   const have = useOwnedEquipment()
   const favorites = useFavorites()
   const history = useHistory()
-  const showAll = !filters.onlyMyEquipment
-  const f = filters
-  const favSet = useMemo(() => new Set(favorites), [favorites])
   const picker = inSession !== undefined || onAdd !== undefined
+  // The filters are shared with the editor's picker: "not yet in this session" means nothing in the Library tab,
+  // where it has no toggle, so it must not linger there as an active chip (or count as an active filter).
+  const f = useMemo(() => (picker || !filters.notInSession ? filters : { ...filters, notInSession: false }), [picker, filters])
+  const showAll = !f.onlyMyEquipment
+  const favSet = useMemo(() => new Set(favorites), [favorites])
 
   const list = useMemo(
     () => filterExercises(EXERCISES.map(lx), f, {

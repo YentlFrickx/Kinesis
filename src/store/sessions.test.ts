@@ -43,13 +43,35 @@ describe('sessions store', () => {
     expect(s.duplicateSession('missing')).toBeUndefined()
   })
 
-  it('round-trips export/import with new ids', async () => {
+  it('skips sessions that are already here unchanged and adds changed ones as copies', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     const a = s.createSession('Mine')
+    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'slow' }] }))
+    const backup = s.exportJson()
+    expect(s.importJson(backup)).toEqual({ sessions: 0, history: 0 })
+    s.updateSession(a.id, (x) => ({ ...x, items: x.items.map((i) => ({ ...i, value: 8 })) }))
+    expect(s.importJson(backup)).toEqual({ sessions: 1, history: 0 })
+    const all = JSON.parse(s.exportJson()).sessions
+    expect(new Set(ids(all)).size).toBe(2)
+    expect(all.map((x: { items: { value: number }[] }) => x.items[0].value)).toEqual([8, 5])
+  })
+
+  it('keeps session ids on a fresh device and does not duplicate the seeded starters', async () => {
+    const { s } = await load()
+    const a = s.createSession('Mine')
     s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2 }] }))
-    expect(s.importJson(s.exportJson())).toEqual({ sessions: 1, history: 0 })
-    const all = s.exportJson()
-    expect(new Set(ids(JSON.parse(all).sessions)).size).toBe(2)
+    const backup = s.exportJson()
+
+    const fresh = await load()
+    expect(fresh.s.importJson(backup)).toEqual({ sessions: 1, history: 0 })
+    const all = JSON.parse(fresh.s.exportJson()).sessions
+    expect(ids(all)).toEqual([...ids(STARTERS), a.id]) // history entries for `a` still point at it
+  })
+
+  it('stores the seeded starter items with ids', async () => {
+    const { data } = await load()
+    const stored = JSON.parse(data.get('rw.sessions.v1')!).sessions
+    expect(stored.every((x: { items: { id?: string }[] }) => x.items.every((i) => typeof i.id === 'string' && i.id))).toBe(true)
   })
 
   it('keeps, trims and clamps item notes on import', async () => {
