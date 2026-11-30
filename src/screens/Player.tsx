@@ -264,7 +264,7 @@ export function Player({ id }: { id: string }) {
 
   if (state.finished) {
     return (
-      <div className="player done">
+      <div className="player done" data-title={sessionLabel(session.id, session.name)}>
         <div className="done-mark" aria-hidden="true"><Icon name="check" size={44} /></div>
         <h1>{t('player.complete')}</h1>
         <p className="meta">{sessionLabel(session.id, session.name)}</p>
@@ -302,7 +302,7 @@ export function Player({ id }: { id: string }) {
   const eyebrow = step.kind === 'work' ? t('player.eyebrow.work') : step.reason === 'switch' ? t('player.eyebrow.switch') : step.reason === 'start' ? t('player.eyebrow.start') : t('player.eyebrow.rest')
 
   return (
-    <div className="player">
+    <div className="player" data-title={sessionLabel(session.id, session.name)}>
       <div className="player-top">
         <button className="icon-btn" aria-label={t('player.end')} onClick={() => setSheet('quit')}><Icon name="x" /></button>
         <span className="meta" aria-label={t('player.stepOf', { n: state.index + 1, total })}>{state.index + 1} / {total}</span>

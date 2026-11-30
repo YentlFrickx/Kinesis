@@ -20,6 +20,14 @@ describe('milestones store', () => {
     expect(JSON.parse(data.get('rw.milestones.v1')!)).toEqual(stored)
   })
 
+  it('keeps only known milestone ids with a numeric unlock time', async () => {
+    installStorage({ 'rw.milestones.v1': JSON.stringify({ 'first-session': 5, 'sessions-10': 'yes', bogus: 1, toString: 2 }) })
+    const m = await import('./milestones')
+    expect(m.parseUnlocked(JSON.parse(localStorage.getItem('rw.milestones.v1')!))).toEqual({ 'first-session': 5 })
+    expect(m.parseUnlocked(null)).toEqual({})
+    expect(m.parseUnlocked([1])).toEqual({})
+  })
+
   it('tolerates corrupt storage', async () => {
     installStorage({ 'rw.milestones.v1': '[1]' })
     const m = await import('./milestones')

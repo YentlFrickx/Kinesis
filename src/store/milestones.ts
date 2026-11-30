@@ -1,15 +1,24 @@
 import { useSyncExternalStore } from 'react'
-import { earnedMilestones, type MilestoneId } from '../lib/progress'
+import { MILESTONES, earnedMilestones, type MilestoneId } from '../lib/progress'
 import { getGoal } from './goal'
 import { getHistory } from './history'
 
 const KEY = 'rw.milestones.v1'
 
-/** Unlocked milestone id -> epoch ms. Stored so a milestone is never lost (e.g. when the goal changes or history is cleared). */
-function read(): Record<string, number> {
+/**
+ * Unlocked milestone id -> epoch ms. Stored so a milestone is never lost (e.g. when the goal changes or history is cleared).
+ * Only known ids with a numeric time are kept: the History screen counts `id in unlocked`, so a stray key from
+ * hand-edited storage could otherwise show a badge as earned.
+ */
+export function parseUnlocked(data: unknown): Partial<Record<MilestoneId, number>> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+  const o = data as Record<string, unknown>
+  return Object.fromEntries(MILESTONES.flatMap((id) => (Object.hasOwn(o, id) && Number.isFinite(o[id]) ? [[id, o[id] as number]] : [])))
+}
+
+function read(): Partial<Record<MilestoneId, number>> {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+    return parseUnlocked(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
   } catch {
     return {}
   }
