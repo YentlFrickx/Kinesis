@@ -77,9 +77,18 @@ const asSession = (items: SessionItem[]): Session => ({
   id: 'generated', name: '', items, defaultSetRestSec: SET_REST_SEC, defaultTransitionSec: TRANSITION_SEC,
 })
 
+// Generation estimates hundreds of candidate lists (the fill loop plus a 20-step binary search), on every option
+// change: build the id lookup once per pool instead of on every call.
+const lookups = new WeakMap<readonly Exercise[], Map<string, Exercise>>()
+const lookupFor = (pool: readonly Exercise[]) => {
+  let map = lookups.get(pool)
+  if (!map) lookups.set(pool, (map = new Map(pool.map((e) => [e.id, e]))))
+  return map
+}
+
 /** Estimated seconds for items drawn from the library. */
 export function estimateItems(items: SessionItem[], pool: readonly Exercise[] = EXERCISES): number {
-  const map = new Map(pool.map((e) => [e.id, e]))
+  const map = lookupFor(pool)
   return estimateSeconds(buildSteps(asSession(items), (id) => map.get(id)))
 }
 

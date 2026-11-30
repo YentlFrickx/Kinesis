@@ -42,6 +42,7 @@ function commit(next: SpeechSettings) {
   settings = parseSpeechSettings(next)
   try {
     localStorage.setItem(KEY, JSON.stringify(settings))
+    localStorage.removeItem(LEGACY_VOICE_KEY) // migrated into the new key above; nothing reads it any more
   } catch { /* in-memory only */ }
   listeners.forEach((l) => l())
 }

@@ -63,7 +63,10 @@ export function Sessions() {
   }
 
   // Suggest the session that has gone longest without being completed (never done counts as longest).
-  const lastDone = (id: string) => history.find((h) => h.sessionId === id)?.completedAt ?? 0
+  // History is newest first, so the first entry seen per session is its latest (one pass instead of a scan per comparison).
+  const latest = new Map<string, number>()
+  for (const h of history) if (!latest.has(h.sessionId)) latest.set(h.sessionId, h.completedAt)
+  const lastDone = (id: string) => latest.get(id) ?? 0
   const summaries = new Map(sessions.map((s) => [s.id, summary(s, t)]))
   const playable = sessions.filter((s) => summaries.get(s.id)!.steps.length > 0)
   const suggested = [...playable].sort((a, b) => lastDone(a.id) - lastDone(b.id))[0]

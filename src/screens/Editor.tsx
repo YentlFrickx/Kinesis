@@ -132,6 +132,8 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="editor">
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
+      {/* The editable name is the visible title; this heading gives the page a title and a focus target on navigation. */}
+      <h1 className="sr-only">{sessionLabel(session.id, session.name)}</h1>
       <input className="name-input" value={sessionLabel(session.id, session.name)} maxLength={MAX_NAME_LENGTH} aria-label={t('editor.sessionName')}
         onChange={(e) => patch((s) => ({ ...s, name: e.target.value }))}
         // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list.

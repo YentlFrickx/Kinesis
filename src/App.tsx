@@ -24,9 +24,11 @@ export default function App() {
   const [, section, id] = route.split('/')
 
   // Hash routing never reloads the page: keep the title in sync with the heading (also after a language switch)…
+  // A screen whose heading changes while it is open (the player shows each step) names itself with `data-title`.
   useEffect(() => {
-    const h1 = document.querySelector<HTMLElement>('main h1')
-    document.title = h1?.textContent ? `${h1.textContent} · Kinesis` : 'Kinesis'
+    const named = document.querySelector<HTMLElement>('main [data-title]')?.dataset.title
+    const title = named ?? document.querySelector<HTMLElement>('main h1')?.textContent
+    document.title = title ? `${title} · Kinesis` : 'Kinesis'
   }, [route, locale])
   // …and move focus to the heading when the user navigates (not on the initial load/refresh).
   const first = useRef(true)
