@@ -21,7 +21,7 @@ npm run build
 
 ## Adding an exercise
 
-Add an entry to `src/data/exercises.ts`. The animation is a list of keyframe poses (joint coordinates in a 200×140 box, floor at y=126) drawn by the shared skeleton in `src/animation/`. Check it on `/contact.html`.
+Add an entry to `src/data/exercises.ts`. The animation is a list of keyframe poses (joint coordinates in a 200×140 box, floor at y=126) drawn by the shared skeleton in `src/animation/`. Check it on `/contact.html`. Add its Dutch name and instructions to `src/i18n/exercises.nl.ts` (a test checks every exercise is translated); if it uses equipment, list it in `equipment`, and if it can optionally be done with dumbbells or a band, add it to `src/data/gearOptions.ts`.
 
 ## Testing
 
@@ -32,7 +32,7 @@ Add an entry to `src/data/exercises.ts`. The animation is a list of keyframe pos
 
 ## Deploy
 
-Production and PR previews both run on one [Cloudflare Pages](https://pages.cloudflare.com/) project, deployed by GitHub Actions: pushing to `main` runs `.github/workflows/deploy.yml` (lint, test, build, deploy to the production branch); each pull request from a branch in this repo gets its own preview via `.github/workflows/preview.yml` (`https://pr-<number>.<project>.pages.dev`, posted as a PR comment). Previews have a separate origin from production, so they never touch real localStorage data. PRs from forks are skipped because they cannot access the secrets. When a PR is closed, `.github/workflows/preview-cleanup.yml` deletes its preview deployments and GitHub deployment environment.
+Production and PR previews both run on one [Cloudflare Pages](https://pages.cloudflare.com/) project, deployed by GitHub Actions: pushing to `main` runs `.github/workflows/deploy.yml` (lint, test, build, deploy to the production branch); each pull request from a branch in this repo gets its own preview via `.github/workflows/preview.yml` (`https://pr-<number>.<project>.pages.dev`, posted as a PR comment). Previews have a separate origin from production, so they never touch real localStorage data. PRs from forks cannot access the secrets, so they get no preview; the e2e suite runs against a local build instead. When a PR is closed, `.github/workflows/preview-cleanup.yml` deletes its preview deployments and GitHub deployment environment.
 
 One-time setup:
 

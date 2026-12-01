@@ -170,12 +170,13 @@ export function Player({ id }: { id: string }) {
     }
     if (!step) return
     beep(step.kind === 'work' ? 1040 : 520, 200)
-    speak(announce(step, t, lx), { priority: 'step', interrupt: interrupt.current })
-    // The first cue is spoken once, at the start of an exercise (first set, first side), unless verbosity is names-only.
-    if (step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names') {
-      const cue = lx(step.exercise).cues?.[0]
-      if (cue) speak(cue, { priority: 'count' })
-    }
+    // The first coaching cue is said once, at the start of an exercise (first set, first side), unless verbosity is
+    // names-only. It is part of the announcement: spoken separately it was always dropped by the cue scheduler
+    // (a low-priority cue is never spoken over the announcement that has just started).
+    const cue = step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names'
+      ? lx(step.exercise).cues?.[0] : undefined
+    const said = announce(step, t, lx)
+    speak(cue ? `${said}. ${cue}` : said, { priority: 'step', interrupt: interrupt.current })
     interrupt.current = false
     vibrate(step.kind === 'work' ? 200 : 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { onStorageChange } from '../lib/storageSync'
 
 const KEY = 'rw.theme.v1'
 export type Theme = 'system' | 'light' | 'dark'
@@ -24,6 +25,12 @@ function apply() {
   if (theme === 'system') document.documentElement.removeAttribute('data-theme')
   else document.documentElement.dataset.theme = theme
 }
+
+onStorageChange(KEY, () => {
+  theme = read()
+  apply()
+  listeners.forEach((l) => l())
+})
 
 /** Call once at startup so the saved choice is applied before first paint. */
 export const initTheme = apply

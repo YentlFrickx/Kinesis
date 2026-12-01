@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { CATEGORIES, EQUIPMENT, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
+import { onStorageChange } from '../lib/storageSync'
 import type { WorkoutItem } from '../lib/workoutText'
 
 export interface HistoryEntry {
@@ -79,6 +80,12 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+// Another tab recorded or removed a workout: pick it up so this tab's next write does not drop it.
+onStorageChange(KEY, () => {
+  entries = read()
+  listeners.forEach((l) => l())
+})
 
 export const getHistory = () => entries
 
