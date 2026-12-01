@@ -115,10 +115,12 @@ export function speak(text: string, opts: SpeakOptions = {}): boolean {
       return true
     }
     if (action === 'interrupt') {
-      queued = null
       current = null
       speechSynthesis.cancel()
     }
+    // Anything still waiting is older than this cue. It is normally empty here, but when an engine never fired `end`
+    // (see STALE_MS) the queued cue was left behind and would otherwise be spoken, out of order, after this one.
+    queued = null
     return play(text, opts)
   } catch {
     return false

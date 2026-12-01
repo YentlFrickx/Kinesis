@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { t as translate, type TranslationKey } from '../i18n'
 import { EQUIPMENT, type Equipment, type Session } from '../data/types'
+import { onStorageChange } from '../lib/storageSync'
 
 const KEY = 'rw.equipment.v1'
 
@@ -20,6 +21,10 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+onStorageChange(KEY, () => {
+  owned = read()
+  listeners.forEach((l) => l())
+})
 
 export const useOwnedEquipment = () => useSyncExternalStore(subscribe, () => owned)
 

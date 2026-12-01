@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import { onStorageChange } from '../lib/storageSync'
 import type { Exercise } from '../data/types'
 import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, detectLocale, matchLocale, starterName, translate, type Locale, type Params, type TranslationKey } from './core'
 import type { MessageKey } from './en'
@@ -26,6 +27,12 @@ const subscribe = (l: () => void) => {
 function applyLang() {
   if (typeof document !== 'undefined') document.documentElement.lang = locale
 }
+
+onStorageChange(KEY, () => {
+  locale = read()
+  applyLang()
+  listeners.forEach((l) => l())
+})
 
 /** Call once at startup so <html lang> matches before first paint. */
 export const initLocale = applyLang

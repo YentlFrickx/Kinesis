@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { EXERCISE_MAP } from '../data/exercises'
+import { onStorageChange } from '../lib/storageSync'
 
 const KEY = 'rw.favorites.v1'
 const VERSION = 1
@@ -22,6 +23,10 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+onStorageChange(KEY, () => {
+  ids = read()
+  listeners.forEach((l) => l())
+})
 
 function commit(next: string[]) {
   ids = next
