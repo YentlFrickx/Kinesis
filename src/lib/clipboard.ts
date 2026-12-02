@@ -4,19 +4,23 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text)
     return true
   } catch {
-    // Fallback for browsers/contexts without the async clipboard API.
+    // Fallback for browsers/contexts without the async clipboard API. Selecting the textarea moves focus to it,
+    // so focus goes back to the Copy button afterwards (it would otherwise drop to <body>), and the textarea is
+    // always removed, even when execCommand throws.
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const ta = document.createElement('textarea')
     try {
-      const ta = document.createElement('textarea')
       ta.value = text
       ta.setAttribute('readonly', '')
       ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'
       document.body.appendChild(ta)
       ta.select()
-      const ok = document.execCommand('copy')
-      ta.remove()
-      return ok
+      return document.execCommand('copy')
     } catch {
       return false
+    } finally {
+      ta.remove()
+      prev?.focus({ preventScroll: true })
     }
   }
 }

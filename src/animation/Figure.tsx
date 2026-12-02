@@ -28,18 +28,19 @@ const noopSubscribe = () => () => {}
 export function Figure({ frames, props = [], gear = [], playing = true, forceMotion = false, staticPose, label, className }: Props) {
   const [visible, setVisible] = useState(true)
   const svgRef = useRef<SVGSVGElement>(null)
+  const reduced = usePrefersReducedMotion()
+  const wantsMotion = playing && !staticPose && (!reduced || forceMotion)
 
-  // Only animate while on screen.
+  // Only animate while on screen. Still figures (list thumbnails, the contact sheet, reduced motion) need no observer.
   useEffect(() => {
     const el = svgRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
+    if (!wantsMotion || !el || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting))
     io.observe(el)
     return () => io.disconnect()
-  }, [])
+  }, [wantsMotion])
 
-  const reduced = usePrefersReducedMotion()
-  const animating = playing && visible && !staticPose && (!reduced || forceMotion)
+  const animating = wantsMotion && visible
   const t = useSyncExternalStore(animating ? subscribeClock : noopSubscribe, () => (animating ? clockNow() : 0))
   const pose: Pose = staticPose ?? (animating ? poseAt(frames, t) : frames[0].pose)
 

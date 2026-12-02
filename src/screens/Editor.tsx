@@ -73,7 +73,7 @@ export function Editor({ id }: { id: string }) {
   const duplicateItem = (idx: number) =>
     patch((s) => {
       const items = [...s.items]
-      items.splice(idx + 1, 0, { ...items[idx], id: crypto.randomUUID() })
+      items.splice(idx + 1, 0, { ...items[idx], id: undefined }) // the store assigns a fresh id
       return { ...s, items }
     })
 

@@ -1,5 +1,6 @@
 import { useT } from '../i18n'
 import { CATEGORIES } from '../data/types'
+import { formatList } from '../lib/format'
 import { missingCategories, weeklyBalance } from '../lib/progress'
 import { useToday } from '../lib/today'
 import { useHistory } from '../store/history'
@@ -21,7 +22,7 @@ export function Balance() {
             <span className="meta">{balance[c]}</span>
           </div>
         ))}
-        <p className="meta balance-note">{missing.length ? t('balance.nudge', { list: missing.map((c) => t(`category.${c}`).toLowerCase()).join(t('gen.or')) }) : t('balance.default')}</p>
+        <p className="meta balance-note">{missing.length ? t('balance.nudge', { list: formatList(missing.map((c) => t(`category.${c}`).toLowerCase()), 'disjunction') }) : t('balance.default')}</p>
       </div>
     </>
   )

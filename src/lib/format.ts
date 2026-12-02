@@ -16,6 +16,10 @@ export function formatClock(sec: number): string {
 export const describe = (mode: 'time' | 'reps', value: number, sets: number, perSide: boolean) =>
   `${sets > 1 ? `${t('unit.sets', { n: sets })} ` : ''}${mode === 'time' ? t('unit.seconds', { n: value }) : t('unit.reps', { n: value })}${perSide ? ` ${t('unit.perSide')}` : ''}`
 
+/** "A, B and C" (or "A, B or C" with `or`) in the current language. */
+export const formatList = (items: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
+  new Intl.ListFormat(getLocale(), { type }).format(items)
+
 /** Locale-aware date/time formatting (Intl) in the current language. */
 export const formatDate = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleDateString(getLocale(), opts)
 export const formatTime = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleTimeString(getLocale(), opts)

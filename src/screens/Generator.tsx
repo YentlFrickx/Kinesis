@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { EXERCISE_MAP } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, MAX_NAME_LENGTH, type BodyArea, type Category, type SessionItem } from '../data/types'
 import { INTENSITIES, estimateItems, generateSession, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
-import { describe, formatDuration } from '../lib/format'
+import { describe, formatDuration, formatList } from '../lib/format'
 import { missingCategories, weeklyBalance } from '../lib/progress'
 import { useToday } from '../lib/today'
 import { useLocalize, useT } from '../i18n'
@@ -65,7 +65,7 @@ export function Generator() {
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
       <h1>{t('gen.title')}</h1>
       {neglected.length > 0 && (
-        <p className="meta">{t('gen.neglected', { list: neglected.map((c) => t(`category.${c}`).toLowerCase()).join(t('gen.or')) })}</p>
+        <p className="meta">{t('gen.neglected', { list: formatList(neglected.map((c) => t(`category.${c}`).toLowerCase()), 'disjunction') })}</p>
       )}
 
       <div className="card">

@@ -16,6 +16,6 @@ describe('session equipment', () => {
   it('lists each needed item once, in a stable order', () => {
     const s = session('seated-band-row', 'goblet-squat', 'banded-clamshell', 'unknown-id')
     expect(sessionEquipment(s)).toEqual(['dumbbell', 'band'])
-    expect(youllNeed(s)).toBe("You'll need: Dumbbells, Resistance band")
+    expect(youllNeed(s)).toBe("You'll need: Dumbbells and Resistance band")
   })
 })

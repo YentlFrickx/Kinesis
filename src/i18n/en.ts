@@ -223,7 +223,6 @@ export const en = {
   // generator
   'gen.title': 'Generate session',
   'gen.neglected': "You haven't done {list} this week, so it's pre-selected.",
-  'gen.or': ' or ',
   'gen.duration': 'Duration',
   'gen.durationAria': 'Duration',
   'gen.decreaseDuration': 'Decrease duration',

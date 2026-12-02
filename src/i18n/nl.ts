@@ -214,7 +214,6 @@ export const nl: Partial<Record<MessageKey, string>> = {
 
   'gen.title': 'Training genereren',
   'gen.neglected': 'Je deed deze week nog geen {list}, daarom is dat vooraf geselecteerd.',
-  'gen.or': ' of ',
   'gen.duration': 'Duur',
   'gen.durationAria': 'Duur',
   'gen.decreaseDuration': 'Duur verlagen',
