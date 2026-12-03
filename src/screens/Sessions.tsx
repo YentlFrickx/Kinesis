@@ -111,9 +111,12 @@ export function Sessions() {
         <GoalRing />
         <div className="days" role="group" aria-label={t('sessions.thisWeek')}>
           {days.map((d, i) => (
+            // A lone letter is ambiguous to a screen reader (T = Tuesday or Thursday) and days without a session had no
+            // text at all, so each day gets a full spoken label and the visual dot and letter are hidden from it.
             <div key={d.day} className={`day${d.count ? ' on' : ''}${d.today ? ' today' : ''}`}>
-              <i aria-label={d.count ? t('sessions.sessionCount', { count: d.count }) : undefined}>{d.count ? <Icon name="check" size={14} /> : null}</i>
-              {letters[i]}
+              <i aria-hidden="true">{d.count ? <Icon name="check" size={14} /> : null}</i>
+              <span aria-hidden="true">{letters[i]}</span>
+              <span className="sr-only">{`${d.today ? t('history.today') : formatDate(d.day, { weekday: 'long' })}: ${t('sessions.sessionCount', { count: d.count })}`}</span>
             </div>
           ))}
         </div>
