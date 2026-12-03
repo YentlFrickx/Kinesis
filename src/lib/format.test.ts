@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatDuration, isoDate } from './format'
+import { formatClock, formatDate, formatDuration, formatTime, isoDate } from './format'
 
 describe('formatDuration', () => {
   it('formats seconds, minutes and both', () => {
@@ -27,5 +27,13 @@ describe('isoDate', () => {
   it('formats the local calendar date with zero padding', () => {
     expect(isoDate(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05')
     expect(isoDate(new Date(2026, 10, 28, 0, 0).getTime())).toBe('2026-11-28')
+  })
+})
+
+describe('formatDate / formatTime', () => {
+  it('use the language tag (en-GB), not a bare "en" that resolves to US conventions', () => {
+    const t = new Date(2026, 11, 3, 14, 30).getTime()
+    expect(formatDate(t, { day: 'numeric', month: 'long' })).toBe('3 December')
+    expect(formatTime(t, { hour: '2-digit', minute: '2-digit' })).toBe('14:30')
   })
 })
