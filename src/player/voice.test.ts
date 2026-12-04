@@ -54,6 +54,11 @@ describe('cue scheduling', () => {
   it('lets a step announcement cut off a stale count', () => {
     expect(scheduleCue('count', { priority: 'step' })).toBe('interrupt')
   })
+  it('speaks a coaching tip after the announcement it follows, and lets the next step cut it off', () => {
+    expect(scheduleCue('step', { priority: 'tip' })).toBe('queue')
+    expect(scheduleCue('tip', { priority: 'step' })).toBe('interrupt')
+    expect(scheduleCue('tip', { priority: 'count' })).toBe('drop')
+  })
   it('interrupts on request (user skipped)', () => {
     expect(scheduleCue('step', { priority: 'step', interrupt: true })).toBe('interrupt')
   })

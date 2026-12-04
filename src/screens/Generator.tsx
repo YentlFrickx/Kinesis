@@ -112,7 +112,8 @@ export function Generator() {
       </div>
 
       <h2 className="meta">{t('gen.preview', { duration: formatDuration(seconds) })}</h2>
-      {result.notes.map((n, i) => <p key={`${n.key}-${i}`} className="meta" role="status">{t(n.key, n.params && 'category' in n.params ? { category: t(`category.${n.params.category as Category}`).toLowerCase() } : n.params)}</p>)}
+      {/* The "could only fill N min" note describes the generated list, not one the user has edited since. */}
+      {result.notes.filter((n) => !edited || (n.key !== 'gen.note.tooShort' && n.key !== 'gen.note.tooLong')).map((n, i) => <p key={`${n.key}-${i}`} className="meta" role="status">{t(n.key, n.params && 'category' in n.params ? { category: t(`category.${n.params.category as Category}`).toLowerCase() } : n.params)}</p>)}
       {items.length === 0 && <p className="empty">{t('gen.nothing')}</p>}
       <ol className="items">
         {items.map((item, idx) => {

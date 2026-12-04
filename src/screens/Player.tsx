@@ -174,7 +174,8 @@ export function Player({ id }: { id: string }) {
     // The first cue is spoken once, at the start of an exercise (first set, first side), unless verbosity is names-only.
     if (step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names') {
       const cue = lx(step.exercise).cues?.[0]
-      if (cue) speak(cue, { priority: 'count' })
+      // Queued behind the announcement (a `count` cue was always dropped here, as the name was still being spoken).
+      if (cue) speak(cue, { priority: 'tip' })
     }
     interrupt.current = false
     vibrate(step.kind === 'work' ? 200 : 80)

@@ -28,7 +28,7 @@ function summary(s: Session, t: ReturnType<typeof useT>) {
   return {
     steps,
     text: t('sessions.summary', { count, duration: formatDuration(estimateSeconds(steps)) }),
-    need: youllNeed(s),
+    need: youllNeed(s, t),
     first: item && withGear(EXERCISE_MAP.get(item.exerciseId)!, item.gear),
   }
 }
@@ -56,8 +56,9 @@ export function Sessions() {
     try {
       const added = importJson(await file.text())
       setMsg([t('msg.imported', { count: added.sessions }), ...(added.history ? [t('msg.importedHistory', { count: added.history })] : [])].join(' '))
-    } catch (err) {
-      setMsg(t('msg.importFailed', { error: (err as Error).message }))
+    } catch {
+      // Not JSON or not a backup: the raw error ("Unexpected token…") is in the browser's language and means nothing to users.
+      setMsg(t('msg.importFailed'))
     }
     if (fileRef.current) fileRef.current.value = ''
   }
