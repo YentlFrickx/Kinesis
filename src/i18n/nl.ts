@@ -111,7 +111,7 @@ export const nl: Partial<Record<MessageKey, string>> = {
   'msg.imported_other': '{count} trainingen geïmporteerd.',
   'msg.importedHistory_one': '{count} voltooide training aan je geschiedenis toegevoegd.',
   'msg.importedHistory_other': '{count} voltooide trainingen aan je geschiedenis toegevoegd.',
-  'msg.importFailed': 'Importeren mislukt: {error}',
+  'msg.importFailed': 'Importeren mislukt: dit is geen Kinesis-back-upbestand.',
 
   'voice.title': 'Stemcues',
   'voice.unsupported': 'Stemcues worden in deze browser niet ondersteund. Pieptonen werken nog wel.',

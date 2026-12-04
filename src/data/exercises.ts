@@ -72,7 +72,6 @@ const swingSupport: P = {
   kneeB: [100, 101], ankleB: [100, 126], toeB: [110, 126],
   elbowF: [114, 56], handF: [128, 54], elbowB: [86, 56], handB: [72, 54],
 }
-const calfRaiseArms: P = { ...handsOnHips }
 const seatedRow: P = {
   head: [82, 70], neck: [80, 84], hip: [80, 120],
   kneeF: [108, 122], ankleF: [136, 122], toeF: [141, 112],
@@ -330,7 +329,7 @@ const BASE: Exercise[] = [
     ],
     animation: [
       {
-        pose: pose({ kneeB: [100, 101], ankleB: [78, 104], toeB: [74, 112], ...calfRaiseArms }),
+        pose: pose({ kneeB: [100, 101], ankleB: [78, 104], toeB: [74, 112], ...handsOnHips }),
         ms: 1100,
       },
       {

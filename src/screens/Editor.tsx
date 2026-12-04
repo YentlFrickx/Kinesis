@@ -114,7 +114,7 @@ export function Editor({ id }: { id: string }) {
   const toggleAll = () => setCollapsed(allCollapsed ? new Set() : new Set(session.items.map(keyOf)))
 
   const steps = buildSteps(session, (i) => EXERCISE_MAP.get(i))
-  const need = youllNeed(session)
+  const need = youllNeed(session, t)
   const countOf = (exId: string) => session.items.filter((i) => i.exerciseId === exId).length
 
   if (picking) {
@@ -132,6 +132,8 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="editor">
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
+      {/* The name is an input, so the page had no h1: the tab title stayed "Kinesis" and focus was lost on navigation. */}
+      <h1 className="sr-only">{sessionLabel(session.id, session.name)}</h1>
       <input className="name-input" value={sessionLabel(session.id, session.name)} maxLength={MAX_NAME_LENGTH} aria-label={t('editor.sessionName')}
         onChange={(e) => patch((s) => ({ ...s, name: e.target.value }))}
         // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list.

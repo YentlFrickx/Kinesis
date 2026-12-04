@@ -45,7 +45,8 @@ export function speechStatus(supported: boolean, voices: readonly VoiceInfo[], l
 }
 
 // ---- cue scheduling ----
-export type CuePriority = 'step' | 'count'
+/** `step`: a step announcement; `tip`: the coaching tip that follows it; `count`: countdown / rep numbers. */
+export type CuePriority = 'step' | 'tip' | 'count'
 export type CueAction = 'speak' | 'interrupt' | 'queue' | 'drop'
 
 /**
@@ -53,14 +54,15 @@ export type CueAction = 'speak' | 'interrupt' | 'queue' | 'drop'
  * - nothing playing → speak
  * - `interrupt` (the user skipped, so the current cue is stale) → cut in
  * - a count while anything is playing → drop (it would be late)
- * - a step announcement over a count → cut the count off
- * - a step announcement over another step → wait for it (only the latest waiting one is kept)
+ * - a step announcement or tip over a count or tip → cut it off (the step moved on)
+ * - a step announcement or tip over a step announcement → wait for it (only the latest waiting one is kept), so the
+ *   tip for an exercise is spoken right after its name instead of being dropped
  */
 export function scheduleCue(current: CuePriority | null, cue: { priority: CuePriority; interrupt?: boolean }): CueAction {
   if (current === null) return 'speak'
   if (cue.interrupt) return 'interrupt'
   if (cue.priority === 'count') return 'drop'
-  return current === 'count' ? 'interrupt' : 'queue'
+  return current === 'step' ? 'queue' : 'interrupt'
 }
 
 // ---- settings ----

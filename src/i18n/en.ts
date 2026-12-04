@@ -116,7 +116,7 @@ export const en = {
   'msg.imported_other': 'Imported {count} sessions.',
   'msg.importedHistory_one': 'Added {count} completed session to your history.',
   'msg.importedHistory_other': 'Added {count} completed sessions to your history.',
-  'msg.importFailed': 'Import failed: {error}',
+  'msg.importFailed': 'Import failed: this is not a Kinesis backup file.',
 
   // voice settings
   'voice.title': 'Voice cues',
