@@ -10,7 +10,12 @@ function read(): SpeechSettings {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (stored) return parseSpeechSettings(stored)
     const legacy = localStorage.getItem(LEGACY_VOICE_KEY)
-    return parseSpeechSettings(legacy ? { voices: { en: legacy } } : null)
+    if (!legacy) return parseSpeechSettings(null)
+    // Migrate once: save under the new key and drop the old one (it used to be re-read on every launch).
+    const migrated = parseSpeechSettings({ voices: { en: legacy } })
+    localStorage.setItem(KEY, JSON.stringify(migrated))
+    localStorage.removeItem(LEGACY_VOICE_KEY)
+    return migrated
   } catch {
     return parseSpeechSettings(null)
   }

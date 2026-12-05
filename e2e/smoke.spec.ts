@@ -50,8 +50,9 @@ test('first launch → create → play → history → export/import', async ({ 
   await page.getByRole('button', { name: 'Delete session' }).click()
   await expect(cards).toHaveCount(starters)
   await page.locator('input[type=file]').setInputFiles({ name: 'kinesis-sessions.json', mimeType: 'application/json', buffer: Buffer.from(exported) })
-  await expect(page.getByRole('status')).toContainText(`Imported ${starters + 1} sessions.`)
-  await expect(cards).toHaveCount(starters * 2 + 1)
+  // Sessions that are still there are not duplicated: only the deleted one comes back.
+  await expect(page.getByRole('status')).toContainText('Imported 1 session.')
+  await expect(cards).toHaveCount(starters + 1)
 })
 
 test('rejects an invalid import file', async ({ page }) => {
