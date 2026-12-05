@@ -19,6 +19,17 @@ export function Sheet({ title, onClose, children }: Props) {
     ref.current?.querySelector<HTMLElement>('button, select, input')?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); close.current() }
+      // aria-modal promises a modal: keep Tab inside the sheet instead of letting focus wander to the page behind.
+      if (e.key === 'Tab' && ref.current) {
+        const items = [...ref.current.querySelectorAll<HTMLElement>('button, select, input, summary, [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => !(el as HTMLButtonElement).disabled)
+        if (items.length === 0) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        const inside = ref.current.contains(document.activeElement)
+        if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus() }
+        else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus() }
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => {

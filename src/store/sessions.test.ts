@@ -46,10 +46,28 @@ describe('sessions store', () => {
   it('round-trips export/import with new ids', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     const a = s.createSession('Mine')
-    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2 }] }))
-    expect(s.importJson(s.exportJson())).toEqual({ sessions: 1, history: 0 })
-    const all = s.exportJson()
-    expect(new Set(ids(JSON.parse(all).sessions)).size).toBe(2)
+    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'slow ' }] }))
+    const backup = s.exportJson()
+    s.deleteSession(a.id)
+    expect(s.importJson(backup)).toEqual({ sessions: 1, history: 0 })
+    const restored = JSON.parse(s.exportJson()).sessions
+    expect(restored).toHaveLength(1)
+    expect(restored[0].id).not.toBe(a.id)
+    expect(restored[0]).toMatchObject({ name: 'Mine', items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'slow' }] })
+  })
+
+  it('skips sessions that are already in the list when importing', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const a = s.createSession('Mine')
+    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'x ', gear: undefined }] }))
+    const backup = s.exportJson()
+    expect(s.importJson(backup)).toEqual({ sessions: 0, history: 0 }) // same device: nothing duplicated
+    // A changed session (or one with another name) is still added, as is a duplicate inside the file only once.
+    const changed = JSON.parse(backup)
+    changed.sessions[0].items[0].value = 6
+    changed.sessions.push({ ...changed.sessions[0] }, { ...changed.sessions[0], name: 'Other' })
+    expect(s.importJson(JSON.stringify(changed))).toEqual({ sessions: 2, history: 0 })
+    expect(ids(JSON.parse(s.exportJson()).sessions)).toHaveLength(3)
   })
 
   it('keeps, trims and clamps item notes on import', async () => {
@@ -162,7 +180,8 @@ describe('item ids', () => {
     const good = { id: 'g', name: 'G', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [{ id: 'i', exerciseId: 'push-up', value: 5, sets: 1 }] }
     const stored = { version: 1, sessions: [good, null, { id: 'b', name: 'B' }, { id: 'c', name: 'C', items: [null] }] }
     const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
-    expect(JSON.parse(s.exportJson()).sessions).toEqual([good])
+    // C only loses its malformed item (like an item whose exercise left the library), not the whole session.
+    expect(JSON.parse(s.exportJson()).sessions).toEqual([good, { id: 'c', name: 'C', items: [], defaultSetRestSec: 30, defaultTransitionSec: 10 }])
   })
 
   it('drops stored items whose exercise is gone and clamps corrupt values', async () => {

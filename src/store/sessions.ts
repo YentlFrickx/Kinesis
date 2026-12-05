@@ -17,10 +17,13 @@ function withItemIds(list: Session[]): Session[] {
   return list.map((s) => (s.items.every((i) => i.id) ? s : { ...s, items: s.items.map((i) => (i.id ? i : { ...i, id: newId() })) }))
 }
 
-/** Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list. */
+/**
+ * Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list.
+ * Malformed items are left to `cleanItems`, which drops just those (one null item used to discard the whole session).
+ */
 const isSession = (s: unknown): s is Session =>
   !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && typeof (s as Session).name === 'string' &&
-  Array.isArray((s as Session).items) && (s as Session).items.every((i) => !!i && typeof i === 'object')
+  Array.isArray((s as Session).items)
 
 const num = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback
@@ -155,23 +158,39 @@ export function duplicateSession(id: string, name?: string): Session | undefined
 /** Backup file: sessions plus favourites and history, so moving to another device or domain keeps everything. */
 export const exportJson = () => JSON.stringify({ version: VERSION, sessions, favorites: getFavorites(), history: getHistory() }, null, 2)
 
-/** Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input. */
+/** Everything about a session except its ids, to recognise a session that is already in the list (fields listed explicitly: key order varies). */
+const contentKey = (s: Session) =>
+  JSON.stringify([
+    s.name.trim(), s.defaultSetRestSec, s.defaultTransitionSec,
+    s.items.map((i) => [i.exerciseId, i.value, i.sets, i.restAfterSec ?? null, i.gear ?? null, i.note?.trim() || null]),
+  ])
+
+/**
+ * Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input.
+ * Sessions identical to one already in the list (same name and content) are skipped, so importing the same backup
+ * twice, or restoring it on the device it came from, does not duplicate every session (history is deduplicated too).
+ */
 export function importJson(text: string): { sessions: number; history: number } {
   const data = JSON.parse(text)
   if (!data || !Array.isArray(data.sessions)) throw new Error('Not a workout export file')
+  const known = new Set(sessions.map(contentKey))
   const added: Session[] = []
   for (const raw of data.sessions) {
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
-    added.push({
+    const session: Session = {
       id: newId(),
       // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
       name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
-    })
+    }
+    const key = contentKey(session)
+    if (known.has(key)) continue
+    known.add(key)
+    added.push(session)
   }
-  commit([...sessions, ...added])
+  if (added.length) commit([...sessions, ...added])
   if (data.favorites !== undefined) importFavorites(data.favorites)
   const history = importHistory(data.history)
   // Imported history can satisfy milestones (e.g. "10 sessions"); unlock them now rather than after the next workout.
