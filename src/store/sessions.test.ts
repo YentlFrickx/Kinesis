@@ -43,13 +43,30 @@ describe('sessions store', () => {
     expect(s.duplicateSession('missing')).toBeUndefined()
   })
 
-  it('round-trips export/import with new ids', async () => {
+  it('round-trips export/import, keeping free ids and skipping sessions already present', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     const a = s.createSession('Mine')
     s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2 }] }))
-    expect(s.importJson(s.exportJson())).toEqual({ sessions: 1, history: 0 })
-    const all = s.exportJson()
-    expect(new Set(ids(JSON.parse(all).sessions)).size).toBe(2)
+    const backup = s.exportJson()
+    // Importing the same backup again adds nothing.
+    expect(s.importJson(backup)).toEqual({ sessions: 0, skipped: 1, history: 0 })
+    // A deleted session comes back under its old id (so history entries still point at it).
+    s.deleteSession(a.id)
+    expect(s.importJson(backup)).toEqual({ sessions: 1, skipped: 0, history: 0 })
+    expect(s.getSession(a.id)).toMatchObject({ name: 'Mine', items: [{ exerciseId: 'push-up', value: 5, sets: 2 }] })
+    // An edited session with a taken id is imported as a copy with a new id.
+    s.updateSession(a.id, (x) => ({ ...x, name: 'Mine, edited' }))
+    expect(s.importJson(backup)).toEqual({ sessions: 1, skipped: 0, history: 0 })
+    expect(new Set(ids(JSON.parse(s.exportJson()).sessions)).size).toBe(2)
+  })
+
+  it('does not duplicate the seeded starters when a backup is restored on a fresh device', async () => {
+    const { s } = await load()
+    const mine = s.createSession('Mine')
+    const backup = s.exportJson()
+    const fresh = await load()
+    expect(fresh.s.importJson(backup)).toEqual({ sessions: 1, skipped: STARTERS.length, history: 0 })
+    expect(ids(JSON.parse(fresh.s.exportJson()).sessions)).toEqual([...STARTERS.map((x) => x.id), mine.id])
   })
 
   it('keeps, trims and clamps item notes on import', async () => {
@@ -110,7 +127,7 @@ describe('sessions store', () => {
     const s2 = await import('./sessions')
     const h2 = await import('./history')
     expect(JSON.parse(data.get('rw.milestones.v1') ?? '{}')).toEqual({})
-    expect(s2.importJson(backup)).toEqual({ sessions: 0, history: 1 })
+    expect(s2.importJson(backup)).toEqual({ sessions: 0, skipped: 0, history: 1 })
     expect(JSON.parse(data.get('rw.milestones.v1')!)).toHaveProperty('first-session')
     h2.recordCompletion('b', 'B', 30)
     expect(h2.getHistory().map((e) => e.sessionName)).toEqual(['B', 'A'])

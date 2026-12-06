@@ -55,7 +55,11 @@ export function Sessions() {
     if (!file) return
     try {
       const added = importJson(await file.text())
-      setMsg([t('msg.imported', { count: added.sessions }), ...(added.history ? [t('msg.importedHistory', { count: added.history })] : [])].join(' '))
+      setMsg([
+        t('msg.imported', { count: added.sessions }),
+        ...(added.skipped ? [t('msg.importedSkipped', { count: added.skipped })] : []),
+        ...(added.history ? [t('msg.importedHistory', { count: added.history })] : []),
+      ].join(' '))
     } catch (err) {
       setMsg(t('msg.importFailed', { error: (err as Error).message }))
     }

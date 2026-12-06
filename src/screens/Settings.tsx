@@ -2,6 +2,8 @@ import { Icon } from '../components/Icon'
 import { isoDate } from '../lib/format'
 import { Sheet } from '../components/Sheet'
 import { LOCALES, LOCALE_INFO, setLocale, useLocale, useT } from '../i18n'
+import { useFavorites } from '../store/favorites'
+import { useHistory } from '../store/history'
 import { exportJson, missingStarters, restoreStarters, useSessions } from '../store/sessions'
 import { THEME_OPTIONS, setTheme, useTheme } from '../store/theme'
 import { VoiceSettings } from './VoiceSettings'
@@ -13,6 +15,10 @@ export function SettingsSheet({ onClose, onMessage, fileRef }: {
   fileRef: React.RefObject<HTMLInputElement | null>
 }) {
   const sessions = useSessions()
+  // The backup also holds history and favourites, so it is worth exporting even with every session deleted.
+  const history = useHistory()
+  const favorites = useFavorites()
+  const nothingToExport = sessions.length === 0 && history.length === 0 && favorites.length === 0
   const theme = useTheme()
   const t = useT()
   const locale = useLocale()
@@ -44,7 +50,7 @@ export function SettingsSheet({ onClose, onMessage, fileRef }: {
         </div>
       </div>
       <VoiceSettings />
-      <button className="opt" onClick={download} disabled={sessions.length === 0}><Icon name="download" size={20} />{t('settings.export')}</button>
+      <button className="opt" onClick={download} disabled={nothingToExport}><Icon name="download" size={20} />{t('settings.export')}</button>
       <button className="opt" onClick={() => { onClose(); fileRef.current?.click() }}><Icon name="upload" size={20} />{t('settings.import')}</button>
       {missingStarters(sessions).length > 0 && (
         <button className="opt" onClick={() => { onMessage(t('msg.restored', { count: restoreStarters() })) }}>

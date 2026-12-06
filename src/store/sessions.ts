@@ -155,26 +155,43 @@ export function duplicateSession(id: string, name?: string): Session | undefined
 /** Backup file: sessions plus favourites and history, so moving to another device or domain keeps everything. */
 export const exportJson = () => JSON.stringify({ version: VERSION, sessions, favorites: getFavorites(), history: getHistory() }, null, 2)
 
-/** Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input. */
-export function importJson(text: string): { sessions: number; history: number } {
+/** Everything a user can edit in a session except its id, for spotting a session that is already present. */
+const contentKey = (s: Session) =>
+  JSON.stringify([s.name, s.defaultSetRestSec, s.defaultTransitionSec, s.items.map((i) => [i.exerciseId, i.value, i.sets, i.restAfterSec ?? null, i.gear ?? null, i.note ?? null])])
+
+/**
+ * Imports a backup from JSON text. Returns how many sessions and history entries were added (and how many
+ * sessions were skipped as already present), or throws on invalid input.
+ * A session identical to one already in the list (e.g. the seeded starters on a fresh device, or the same backup imported
+ * twice) is skipped. Sessions keep their id when it is free, so imported history stays linked to them.
+ */
+export function importJson(text: string): { sessions: number; skipped: number; history: number } {
   const data = JSON.parse(text)
   if (!data || !Array.isArray(data.sessions)) throw new Error('Not a workout export file')
   const added: Session[] = []
+  let skipped = 0
+  const taken = new Set(sessions.map((s) => s.id))
+  const present = new Set(sessions.map(contentKey))
   for (const raw of data.sessions) {
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
-    added.push({
-      id: newId(),
+    const session: Session = {
+      id: typeof raw.id === 'string' && raw.id && !taken.has(raw.id) ? raw.id : newId(),
       // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
       name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
-    })
+    }
+    const key = contentKey(session)
+    if (present.has(key)) { skipped++; continue }
+    present.add(key)
+    taken.add(session.id)
+    added.push(session)
   }
-  commit([...sessions, ...added])
+  if (added.length) commit([...sessions, ...added])
   if (data.favorites !== undefined) importFavorites(data.favorites)
   const history = importHistory(data.history)
   // Imported history can satisfy milestones (e.g. "10 sessions"); unlock them now rather than after the next workout.
   if (history) syncMilestones()
-  return { sessions: added.length, history }
+  return { sessions: added.length, skipped, history }
 }

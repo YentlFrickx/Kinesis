@@ -39,9 +39,11 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   const favorites = useFavorites()
   const history = useHistory()
   const showAll = !filters.onlyMyEquipment
-  const f = filters
-  const favSet = useMemo(() => new Set(favorites), [favorites])
   const picker = inSession !== undefined || onAdd !== undefined
+  // "Not yet in this session" only exists in the editor's picker; the shared filters must not carry it into the
+  // Exercises tab, where it showed up as an active chip (with "Clear filters") that filtered nothing.
+  const f = useMemo(() => (picker ? filters : { ...filters, notInSession: false }), [filters, picker])
+  const favSet = useMemo(() => new Set(favorites), [favorites])
 
   const list = useMemo(
     () => filterExercises(EXERCISES.map(lx), f, {
