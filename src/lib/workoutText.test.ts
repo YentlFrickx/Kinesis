@@ -18,6 +18,15 @@ describe('workoutText', () => {
     ], (i) => EXERCISE_MAP.get(i), en)
     expect(text).toBe(`My session\n${reps.name}: 3 sets x 12 reps\n${timedSide.name}: 1 set x 30 sec each side (8 kg)`)
   })
+  it('trims notes and leaves out whitespace-only ones', () => {
+    const text = workoutText('S', [
+      { exerciseId: reps.id, value: 5, sets: 1, note: '  slow  ' },
+      { exerciseId: reps.id, value: 5, sets: 1, note: '   ' },
+    ], (i) => EXERCISE_MAP.get(i), en)
+    expect(text).toBe(`S\n${reps.name}: 1 set x 5 reps (slow)\n${reps.name}: 1 set x 5 reps`)
+    expect(snapshotItems([{ exerciseId: 'a', value: 1, sets: 1, note: ' 8 kg ' }, { exerciseId: 'b', value: 1, sets: 1, note: '  ' }]))
+      .toEqual([{ exerciseId: 'a', value: 1, sets: 1, note: '8 kg' }, { exerciseId: 'b', value: 1, sets: 1 }])
+  })
   it('snapshots only the fields worth keeping', () => {
     expect(snapshotItems([{ id: 'x', exerciseId: 'a', value: 1, sets: 2, restAfterSec: 5 }])).toEqual([{ exerciseId: 'a', value: 1, sets: 2 }])
   })

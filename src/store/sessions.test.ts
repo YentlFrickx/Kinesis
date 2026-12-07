@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STARTERS } from '../data/templates'
+import { MAX_NAME_LENGTH } from '../data/types'
 import { installStorage } from './testStorage'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -185,5 +186,17 @@ describe('item ids', () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     s.importJson(JSON.stringify({ sessions: [{ name: '   ', items: [] }] }))
     expect(JSON.parse(s.exportJson()).sessions[0].name).toBe('New session')
+  })
+
+  it('names a stored session left blank (app closed while the name field was empty)', async () => {
+    const stored = { version: 1, sessions: [{ id: 's', name: '  ', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [] }] }
+    const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
+    expect(s.getSession('s')!.name).toBe('New session')
+  })
+
+  it('keeps a duplicate name within the length limit', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const long = s.createSession('x'.repeat(MAX_NAME_LENGTH))
+    expect(s.duplicateSession(long.id)!.name).toHaveLength(MAX_NAME_LENGTH)
   })
 })
