@@ -22,7 +22,7 @@ import { clearRun, getSavedRun, saveRun, sessionSignature, validateRun } from '.
 import { getSession } from '../store/sessions'
 import { showToast } from '../store/toast'
 import { copyText } from '../lib/clipboard'
-import { snapshotItems, workoutText } from '../lib/workoutText'
+import { noteText, snapshotItems, workoutText } from '../lib/workoutText'
 
 type T = ReturnType<typeof useT>
 
@@ -225,7 +225,8 @@ export function Player({ id }: { id: string }) {
 
   // Spoken rep count while auto-advancing rep steps
   const lastRep = useRef(0)
-  useEffect(() => { lastRep.current = 0 }, [state.index])
+  // Also on finish/"Again": a one-step session restarts at the same index and would otherwise skip its count.
+  useEffect(() => { lastRep.current = 0 }, [state.index, state.finished])
   useEffect(() => {
     if (!speaksReps(getSpeechSettings().verbosity) || !autoReps || paused || state.finished || !step || step.kind !== 'work' || step.mode !== 'reps') return
     const done = step.value - Math.ceil(state.remainingMs / (SECONDS_PER_REP * 1000))
@@ -287,6 +288,7 @@ export function Player({ id }: { id: string }) {
   }
 
   const exercise = lx(step.kind === 'work' ? step.exercise : step.next)
+  const note = noteText(session.items[step.itemIndex]?.note)
   const isRepWork = step.kind === 'work' && step.mode === 'reps'
   const total = steps.length
   const heading =
@@ -345,7 +347,7 @@ export function Player({ id }: { id: string }) {
         {isRepWork ? <>{step.value}<small>{t('player.repsLabel')}</small></> : formatClock(state.remainingMs / 1000)}
       </div>
 
-      {session.items[step.itemIndex]?.note && <p className="note-line">{session.items[step.itemIndex].note}</p>}
+      {note && <p className="note-line">{note}</p>}
       <div className="player-tips"><Tips key={exercise.id} exercise={exercise} /></div>
 
       <div className="controls">

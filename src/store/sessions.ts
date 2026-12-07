@@ -22,6 +22,9 @@ const isSession = (s: unknown): s is Session =>
   !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && typeof (s as Session).name === 'string' &&
   Array.isArray((s as Session).items) && (s as Session).items.every((i) => !!i && typeof i === 'object')
 
+/** A trimmed, length-clamped name; a blank one would leave an unlabeled row (and "Start " buttons) in the sessions list. */
+const cleanName = (name: string) => name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName')
+
 const num = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback
 
@@ -65,6 +68,8 @@ function read(): Session[] {
     if (data?.version !== VERSION || !Array.isArray(data.sessions)) return []
     return (data.sessions as unknown[]).filter(isSession).map((s) => ({
       ...s,
+      // The editor fixes a blank name on blur, which never happens when the app is closed with the field empty.
+      name: cleanName(s.name),
       items: cleanItems(s.items, true),
       defaultSetRestSec: num(s.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(s.defaultTransitionSec, LIMITS.rest, 10),
@@ -147,7 +152,7 @@ export const sessionIndex = (id: string) => sessions.findIndex((s) => s.id === i
 export function duplicateSession(id: string, name?: string): Session | undefined {
   const src = getSession(id)
   if (!src) return
-  const copy: Session = { ...src, id: newId(), name: name ?? `${src.name} ${t('sessions.copySuffix')}`, items: src.items.map((i) => ({ ...i, id: newId() })) }
+  const copy: Session = { ...src, id: newId(), name: cleanName(name ?? `${src.name} ${t('sessions.copySuffix')}`), items: src.items.map((i) => ({ ...i, id: newId() })) }
   commit([...sessions, copy])
   return copy
 }
@@ -164,8 +169,7 @@ export function importJson(text: string): { sessions: number; history: number } 
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
     added.push({
       id: newId(),
-      // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
-      name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
+      name: cleanName(raw.name),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),

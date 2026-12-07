@@ -1,9 +1,9 @@
 import { startSession } from '../store/run'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
-import { sessionLabel, useLocalize, useT } from '../i18n'
+import { sessionLabel, t as translate, useLocalize, useT } from '../i18n'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
@@ -38,6 +38,10 @@ export function Editor({ id }: { id: string }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [dragging, setDragging] = useState<number | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
+  // The name field fixes a blank name on blur, but leaving with the browser's back button can skip that: check on the way out too.
+  useEffect(() => () => {
+    if (getSession(id)?.name.trim() === '') updateSession(id, (s) => ({ ...s, name: translate('sessions.newName') }))
+  }, [id])
 
   if (!session) {
     return (
@@ -132,6 +136,8 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="editor">
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
+      {/* The page heading (for the document title, focus on navigation and heading navigation); the input shows the name. */}
+      <h1 className="sr-only">{sessionLabel(session.id, session.name)}</h1>
       <input className="name-input" value={sessionLabel(session.id, session.name)} maxLength={MAX_NAME_LENGTH} aria-label={t('editor.sessionName')}
         onChange={(e) => patch((s) => ({ ...s, name: e.target.value }))}
         // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list.
