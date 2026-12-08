@@ -68,6 +68,12 @@ export interface SpeakOptions {
   priority?: CuePriority
   /** Cut off whatever is playing, e.g. because the user skipped a step. */
   interrupt?: boolean
+  /**
+   * Spoken right after this cue finishes, as a droppable `count`-priority cue (e.g. a coaching tip after the
+   * exercise name). Speaking it separately would not work: a `count` cue is dropped while anything is playing.
+   * It is skipped when another cue was queued meanwhile or this one was cut off.
+   */
+  followUp?: string
 }
 
 function busy(): CuePriority | null {
@@ -95,6 +101,8 @@ function play(text: string, opts: SpeakOptions): boolean {
       const next = queued
       queued = null
       try { play(next.text, next.opts) } catch { /* ignore */ }
+    } else if (opts.followUp) {
+      try { play(opts.followUp, { priority: 'count' }) } catch { /* ignore */ }
     }
   }
   u.onend = finished
