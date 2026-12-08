@@ -170,12 +170,11 @@ export function Player({ id }: { id: string }) {
     }
     if (!step) return
     beep(step.kind === 'work' ? 1040 : 520, 200)
-    speak(announce(step, t, lx), { priority: 'step', interrupt: interrupt.current })
-    // The first cue is spoken once, at the start of an exercise (first set, first side), unless verbosity is names-only.
-    if (step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names') {
-      const cue = lx(step.exercise).cues?.[0]
-      if (cue) speak(cue, { priority: 'count' })
-    }
+    // The first coaching cue follows the announcement once, at the start of an exercise (first set, first side),
+    // unless verbosity is names-only.
+    const followUp = step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names'
+      ? lx(step.exercise).cues?.[0] : undefined
+    speak(announce(step, t, lx), { priority: 'step', interrupt: interrupt.current, followUp })
     interrupt.current = false
     vibrate(step.kind === 'work' ? 200 : 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps
