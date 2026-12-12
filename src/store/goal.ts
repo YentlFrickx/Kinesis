@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.goal.v1'
 export const DEFAULT_GOAL = 3
@@ -16,11 +17,7 @@ function read(): number {
 }
 
 let weekly = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 export const getGoal = () => weekly
 export const useGoal = () => useSyncExternalStore(subscribe, () => weekly)
@@ -32,5 +29,5 @@ export function setGoal(n: number) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
+  emit()
 }

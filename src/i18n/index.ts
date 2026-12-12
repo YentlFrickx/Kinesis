@@ -3,6 +3,7 @@ import type { Exercise } from '../data/types'
 import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, detectLocale, matchLocale, starterName, translate, type Locale, type Params, type TranslationKey } from './core'
 import type { MessageKey } from './en'
 import { COACHING_TEXT, EXERCISE_TEXT } from './exerciseText'
+import { createSignal } from '../lib/signal'
 
 export { LOCALES, LOCALE_INFO, type Locale, type MessageKey, type TranslationKey }
 
@@ -17,11 +18,7 @@ function read(): Locale {
 }
 
 let locale: Locale = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 function applyLang() {
   if (typeof document !== 'undefined') document.documentElement.lang = locale
@@ -38,7 +35,7 @@ export function setLocale(next: Locale) {
     localStorage.setItem(KEY, next)
   } catch { /* in-memory only */ }
   applyLang()
-  listeners.forEach((l) => l())
+  emit()
 }
 
 /** Translate with the current locale (non-reactive: call from components that also use `useT`/`useLocale`). */

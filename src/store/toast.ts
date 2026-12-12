@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { createSignal } from '../lib/signal'
 
 export interface Toast {
   id: number
@@ -11,8 +12,7 @@ const DURATION_MS = 6000
 let current: Toast | null = null
 let nextId = 1
 let timer: ReturnType<typeof setTimeout> | undefined
-const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((l) => l())
+const { subscribe, emit } = createSignal()
 
 export function dismissToast() {
   clearTimeout(timer)
@@ -28,8 +28,4 @@ export function showToast(message: string, undo?: () => void) {
   timer = setTimeout(dismissToast, DURATION_MS)
 }
 
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
 export const useToast = () => useSyncExternalStore(subscribe, () => current)

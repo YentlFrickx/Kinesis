@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { CATEGORIES, EQUIPMENT, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
 import type { WorkoutItem } from '../lib/workoutText'
+import { createSignal } from '../lib/signal'
 
 export interface HistoryEntry {
   id: string
@@ -63,7 +64,7 @@ function read(): HistoryEntry[] {
 }
 
 let entries: HistoryEntry[] = read()
-const listeners = new Set<() => void>()
+const { subscribe, emit } = createSignal()
 
 function commit(next: HistoryEntry[]) {
   entries = next
@@ -72,12 +73,7 @@ function commit(next: HistoryEntry[]) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
+  emit()
 }
 
 export const getHistory = () => entries

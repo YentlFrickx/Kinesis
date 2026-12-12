@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { earnedMilestones, type MilestoneId } from '../lib/progress'
 import { getGoal } from './goal'
 import { getHistory } from './history'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.milestones.v1'
 
@@ -16,11 +17,7 @@ function read(): Record<string, number> {
 }
 
 let unlocked = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 export const useUnlocked = () => useSyncExternalStore(subscribe, () => unlocked)
 
@@ -35,7 +32,7 @@ export function syncMilestones(): MilestoneId[] {
     } catch {
       /* storage unavailable: keep in-memory state */
     }
-    listeners.forEach((l) => l())
+    emit()
   }
   return fresh
 }

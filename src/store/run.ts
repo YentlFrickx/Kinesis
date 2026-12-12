@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Session } from '../data/types'
 import { go } from '../lib/router'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.run.v1'
 const VERSION = 1
@@ -50,7 +51,7 @@ function read(): SavedRun | undefined {
 }
 
 let saved = read()
-const listeners = new Set<() => void>()
+const { subscribe, emit } = createSignal()
 
 function write(next: SavedRun | undefined) {
   saved = next
@@ -60,12 +61,7 @@ function write(next: SavedRun | undefined) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
+  emit()
 }
 
 export const getSavedRun = () => saved

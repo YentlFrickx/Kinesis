@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Locale } from '../i18n/core'
 import { parseSpeechSettings, type SpeechSettings } from './voice'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.speech.v1'
 const LEGACY_VOICE_KEY = 'rw.voice' // pre-i18n: a single (English) voice
@@ -17,11 +18,7 @@ function read(): SpeechSettings {
 }
 
 let settings = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 export const getSpeechSettings = () => settings
 export const useSpeechSettings = () => useSyncExternalStore(subscribe, () => settings)
@@ -42,6 +39,7 @@ function commit(next: SpeechSettings) {
   settings = parseSpeechSettings(next)
   try {
     localStorage.setItem(KEY, JSON.stringify(settings))
+    localStorage.removeItem(LEGACY_VOICE_KEY) // migrated into `voices.en` by read(); no longer consulted once KEY exists
   } catch { /* in-memory only */ }
-  listeners.forEach((l) => l())
+  emit()
 }
