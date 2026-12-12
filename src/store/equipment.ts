@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { t as translate, type TranslationKey } from '../i18n'
 import { EQUIPMENT, type Equipment, type Session } from '../data/types'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.equipment.v1'
 
@@ -15,11 +16,7 @@ function read(): Equipment[] {
 }
 
 let owned: Equipment[] = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 export const useOwnedEquipment = () => useSyncExternalStore(subscribe, () => owned)
 
@@ -30,7 +27,7 @@ export function toggleEquipment(e: Equipment) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
+  emit()
 }
 
 /** Equipment a session needs, in a stable order. Unknown exercises are ignored. */

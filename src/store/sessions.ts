@@ -6,6 +6,7 @@ import { EXERCISE_MAP } from '../data/exercises'
 import { STARTERS } from '../data/templates'
 import { t } from '../i18n'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Session, type SessionItem } from '../data/types'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.sessions.v1'
 const VERSION = 1
@@ -17,10 +18,16 @@ function withItemIds(list: Session[]): Session[] {
   return list.map((s) => (s.items.every((i) => i.id) ? s : { ...s, items: s.items.map((i) => (i.id ? i : { ...i, id: newId() })) }))
 }
 
-/** Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list. */
+/**
+ * Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list.
+ * Bad items are left to `cleanItems`, which drops just those instead of the whole session.
+ */
 const isSession = (s: unknown): s is Session =>
   !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && typeof (s as Session).name === 'string' &&
-  Array.isArray((s as Session).items) && (s as Session).items.every((i) => !!i && typeof i === 'object')
+  Array.isArray((s as Session).items)
+
+/** A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list. */
+const cleanName = (name: string) => name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName')
 
 const num = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback
@@ -65,6 +72,8 @@ function read(): Session[] {
     if (data?.version !== VERSION || !Array.isArray(data.sessions)) return []
     return (data.sessions as unknown[]).filter(isSession).map((s) => ({
       ...s,
+      // E.g. a name cleared in the editor before leaving it with the browser's back button (no blur).
+      name: cleanName(s.name),
       items: cleanItems(s.items, true),
       defaultSetRestSec: num(s.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(s.defaultTransitionSec, LIMITS.rest, 10),
@@ -77,7 +86,7 @@ function read(): Session[] {
 const SEEDED_KEY = 'rw.seeded.v1'
 
 let sessions: Session[] = read()
-const listeners = new Set<() => void>()
+const { subscribe, emit } = createSignal()
 
 function commit(next: Session[]) {
   sessions = withItemIds(next)
@@ -86,7 +95,7 @@ function commit(next: Session[]) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
+  emit()
 }
 
 const cloneStarter = (s: Session): Session => ({ ...s, items: s.items.map((i) => ({ ...i })) })
@@ -110,11 +119,6 @@ try {
   }
 } catch {
   /* storage unavailable: no seeding */
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
 }
 
 export const useSessions = () => useSyncExternalStore(subscribe, () => sessions)
@@ -164,8 +168,7 @@ export function importJson(text: string): { sessions: number; history: number } 
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
     added.push({
       id: newId(),
-      // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
-      name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
+      name: cleanName(raw.name),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),

@@ -160,9 +160,24 @@ describe('item ids', () => {
 
   it('keeps valid stored sessions when one is malformed', async () => {
     const good = { id: 'g', name: 'G', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [{ id: 'i', exerciseId: 'push-up', value: 5, sets: 1 }] }
-    const stored = { version: 1, sessions: [good, null, { id: 'b', name: 'B' }, { id: 'c', name: 'C', items: [null] }] }
+    const stored = { version: 1, sessions: [good, null, { id: 'b', name: 'B' }] }
     const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
     expect(JSON.parse(s.exportJson()).sessions).toEqual([good])
+  })
+
+  it('drops only the malformed items of a stored session, not the whole session', async () => {
+    const item = { id: 'i', exerciseId: 'push-up', value: 5, sets: 1 }
+    const stored = { version: 1, sessions: [{ id: 'c', name: 'C', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [null, item, 7] }] }
+    const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
+    expect(s.getSession('c')?.items).toEqual([item])
+  })
+
+  it('names a stored session whose name was left blank and clamps long names', async () => {
+    const base = { defaultSetRestSec: 30, defaultTransitionSec: 10, items: [] }
+    const stored = { version: 1, sessions: [{ ...base, id: 'a', name: '  ' }, { ...base, id: 'b', name: 'n'.repeat(200) }] }
+    const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
+    expect(s.getSession('a')?.name).toBe('New session')
+    expect(s.getSession('b')?.name).toHaveLength(80)
   })
 
   it('drops stored items whose exercise is gone and clamps corrupt values', async () => {

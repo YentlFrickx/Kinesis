@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.theme.v1'
 export type Theme = 'system' | 'light' | 'dark'
@@ -14,11 +15,7 @@ function read(): Theme {
 }
 
 let theme = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 function apply() {
   if (theme === 'system') document.documentElement.removeAttribute('data-theme')
@@ -36,5 +33,5 @@ export function setTheme(t: Theme) {
     localStorage.setItem(KEY, t)
   } catch { /* in-memory only */ }
   apply()
-  listeners.forEach((l) => l())
+  emit()
 }

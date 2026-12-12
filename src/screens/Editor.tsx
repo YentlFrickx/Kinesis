@@ -1,9 +1,9 @@
 import { startSession } from '../store/run'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
-import { sessionLabel, useLocalize, useT } from '../i18n'
+import { sessionLabel, t as translate, useLocalize, useT } from '../i18n'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
@@ -29,6 +29,10 @@ function Stepper({ label, value, min, max, step, suffix, onChange }: {
   )
 }
 
+const fillBlankName = (id: string) => {
+  if (getSession(id)?.name.trim() === '') updateSession(id, (s) => ({ ...s, name: translate('sessions.newName') }))
+}
+
 export function Editor({ id }: { id: string }) {
   useSessions() // re-render on changes
   const t = useT()
@@ -38,6 +42,9 @@ export function Editor({ id }: { id: string }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [dragging, setDragging] = useState<number | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
+  // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list. The name input fixes it
+  // on blur, but leaving with the browser's back button (or a swipe) unmounts the editor without a blur event.
+  useEffect(() => () => fillBlankName(id), [id])
 
   if (!session) {
     return (
@@ -134,8 +141,7 @@ export function Editor({ id }: { id: string }) {
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
       <input className="name-input" value={sessionLabel(session.id, session.name)} maxLength={MAX_NAME_LENGTH} aria-label={t('editor.sessionName')}
         onChange={(e) => patch((s) => ({ ...s, name: e.target.value }))}
-        // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list.
-        onBlur={() => { if (!session.name.trim()) patch((s) => ({ ...s, name: t('sessions.newName') })) }} />
+        onBlur={() => fillBlankName(id)} />
       {need && <p className="gear-note">{need}</p>}
 
       <div className="card rest-settings">

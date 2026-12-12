@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { EXERCISE_MAP } from '../data/exercises'
+import { createSignal } from '../lib/signal'
 
 const KEY = 'rw.favorites.v1'
 const VERSION = 1
@@ -17,11 +18,7 @@ function read(): string[] {
 }
 
 let ids: string[] = read()
-const listeners = new Set<() => void>()
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const { subscribe, emit } = createSignal()
 
 function commit(next: string[]) {
   ids = next
@@ -30,7 +27,7 @@ function commit(next: string[]) {
   } catch {
     /* storage unavailable: keep in-memory state */
   }
-  listeners.forEach((l) => l())
+  emit()
 }
 
 export const getFavorites = () => ids
