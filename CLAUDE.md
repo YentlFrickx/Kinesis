@@ -11,7 +11,7 @@ Kinesis: an offline-capable PWA (React 19 + Vite + TypeScript, no backend) for p
 ```bash
 npm install
 npm run dev        # http://localhost:5173; animation review sheet at /contact.html
-npm run lint       # oxlint (config: .oxlintrc.json)
+npm run lint       # oxlint (config: .oxlintrc.json; rules-of-hooks and exhaustive-deps are errors)
 npm test           # vitest run (tests are src/**/*.test.ts only, node environment, no component tests)
 npx vitest run src/player/engine.test.ts            # single test file
 npx vitest run -t "name fragment"                   # single test by name
@@ -22,12 +22,13 @@ CI (`.github/workflows/deploy.yml`, `preview.yml`) runs lint → test → build 
 
 ## Architecture
 
-- **Routing** (`src/lib/router.ts`): hash-based (`#/session/:id`, `#/play/:id`, `#/library`, `#/history`). `App.tsx` switches on the route; the player renders full-screen without the tab bar. No router library.
+- **Routing** (`src/lib/router.ts`): hash-based (`#/session/:id`, `#/play/:id`, `#/generate`, `#/library`, `#/history`). `App.tsx` switches on the route; the player renders full-screen without the tab bar. No router library.
 - **Static data** (`src/data/`): `exercises.ts` is the exercise library (78 entries); `templates.ts` holds starter sessions; `types.ts` defines `Exercise`, `Session`, `SessionItem`. Exercises are referenced from sessions by `exerciseId` and resolved via `EXERCISE_MAP`.
 - **Stores** (`src/store/`): module-level state + `localStorage` persistence + a listener set, consumed in React via `useSyncExternalStore` (see `sessions.ts` for the pattern: `read()` / `commit()`, versioned keys like `rw.sessions.v1`, storage failures fall back to in-memory). Starter sessions are seeded once (`rw.seeded.v1`) and can be restored via `missingStarters`. Other stores: history, run (resumable player state), goal, milestones, equipment, favorites, theme, toast. Stored sessions go through the same item clean-up as imports (`cleanItem`): unknown exercises are dropped and values clamped to `LIMITS`. If you change a persisted shape, bump the version.
 - **Player** (`src/player/`): `engine.ts` is pure logic — `buildSteps(session, lookup)` flattens a session into work/rest steps (per-set rests, left/right with a switch step, "get ready" lead-in using the previous item's `restAfterSec` override), plus `estimateSeconds`/`stepMs` (rep steps have infinite duration until the user taps Done). `screens/Player.tsx` drives it with `cues.ts` (beeps/vibration), `voice.ts` + `useVoices.ts` (speech synthesis cues). Keep the engine free of React/browser APIs so it stays unit-testable.
 - **Animation** (`src/animation/`): exercises are drawn as stick figures from keyframe poses (joint coordinates in a 200×140 box, floor at y=126). `skeleton.ts` interpolates poses and defines props/gear; `Figure.tsx` renders; `clock.ts` is a single shared ~30fps rAF clock that runs only while figures are subscribed.
-- **Screens/components** (`src/screens/`, `src/components/`): Sessions list, Editor, ExerciseBrowser, History, Player, VoiceSettings; Heatmap/GoalRing/Balance are history visualisations.
+- **Generator** (`src/lib/generator.ts`, `screens/Generator.tsx`): builds a session from duration, categories, focus areas, owned equipment and intensity. Deterministic for a given `seed` (mulberry32), so it is unit-testable; it sizes the work per exercise with `estimateItems` to land within ±10% of the target time.
+- **Screens/components** (`src/screens/`, `src/components/`): Sessions list, Editor, Generator, ExerciseBrowser, History, Player, Settings (sheet with theme, language, VoiceSettings, backup), VoiceSettings; Heatmap/GoalRing/Balance are history visualisations.
 
 ## Conventions and gotchas
 
