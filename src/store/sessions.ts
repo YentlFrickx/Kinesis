@@ -51,6 +51,15 @@ function cleanItem(i: Partial<SessionItem> | null | undefined, id: string): Sess
   }
 }
 
+/** Defaults for a new session's rests, also used when a stored or imported value is missing or invalid. */
+const DEFAULT_SET_REST_SEC = 30
+const DEFAULT_TRANSITION_SEC = 10
+
+const cleanRests = (s: Partial<Session>): Pick<Session, 'defaultSetRestSec' | 'defaultTransitionSec'> => ({
+  defaultSetRestSec: num(s.defaultSetRestSec, LIMITS.rest, DEFAULT_SET_REST_SEC),
+  defaultTransitionSec: num(s.defaultTransitionSec, LIMITS.rest, DEFAULT_TRANSITION_SEC),
+})
+
 const cleanItems = (items: unknown[], keepIds: boolean): SessionItem[] =>
   items.flatMap((i) => {
     const id = keepIds && typeof (i as SessionItem)?.id === 'string' && (i as SessionItem).id ? (i as SessionItem).id! : newId()
@@ -66,8 +75,7 @@ function read(): Session[] {
     return (data.sessions as unknown[]).filter(isSession).map((s) => ({
       ...s,
       items: cleanItems(s.items, true),
-      defaultSetRestSec: num(s.defaultSetRestSec, LIMITS.rest, 30),
-      defaultTransitionSec: num(s.defaultTransitionSec, LIMITS.rest, 10),
+      ...cleanRests(s),
     }))
   } catch {
     return []
@@ -121,7 +129,7 @@ export const useSessions = () => useSyncExternalStore(subscribe, () => sessions)
 export const getSession = (id: string) => sessions.find((s) => s.id === id)
 /** Adds a new session (empty unless `init` gives its items/rests) and returns it. */
 export function createSession(name = t('sessions.newName'), init: Partial<Omit<Session, 'id' | 'name'>> = {}): Session {
-  const s: Session = { id: newId(), name, items: [], defaultSetRestSec: 30, defaultTransitionSec: 10, ...init }
+  const s: Session = { id: newId(), name, items: [], defaultSetRestSec: DEFAULT_SET_REST_SEC, defaultTransitionSec: DEFAULT_TRANSITION_SEC, ...init }
   commit([...sessions, s])
   return s
 }
@@ -167,8 +175,7 @@ export function importJson(text: string): { sessions: number; history: number } 
       // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
       name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
       items: cleanItems(raw.items, false),
-      defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
-      defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
+      ...cleanRests(raw),
     })
   }
   commit([...sessions, ...added])

@@ -37,7 +37,9 @@ jobs:
           command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'kinesis' }} --branch=main --commit-hash=${{ github.sha }} --commit-dirty=true
 
       # Reduced smoke run against production after the deploy (desktop project, no a11y scan).
-      - run: npx playwright install --with-deps chromium
+      - name: Install Playwright browser
+        if: ${{ vars.PRODUCTION_URL != '' }}
+        run: npx playwright install --with-deps chromium
       - name: Smoke test production
         if: ${{ vars.PRODUCTION_URL != '' }}
         env:

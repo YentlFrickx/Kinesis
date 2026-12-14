@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { COACHING } from './coaching'
 import { EXERCISES, EXERCISE_MAP, withGear } from './exercises'
+import { GEAR_OPTIONS } from './gearOptions'
 import { BODY_AREAS } from './types'
 
 describe('exercises', () => {
@@ -51,6 +53,10 @@ describe('coaching content', () => {
       expect(e.commonMistakes?.length, e.id).toBeGreaterThan(0)
     }
   })
+  // Merged into the library by id: an entry for a renamed or removed exercise would silently do nothing.
+  it('is only keyed by exercises in the library', () => {
+    for (const id of Object.keys(COACHING)) expect(EXERCISE_MAP.has(id), id).toBe(true)
+  })
   it('points easier/harder at existing, different exercises', () => {
     for (const e of EXERCISES) {
       for (const id of [e.easier, e.harder]) {
@@ -63,7 +69,11 @@ describe('coaching content', () => {
 })
 
 describe('gear options', () => {
-  it('only reference known exercises and valid gear drawings', () => {
+  it('are only keyed by exercises in the library', () => {
+    for (const id of Object.keys(GEAR_OPTIONS)) expect(EXERCISE_MAP.has(id), id).toBe(true)
+  })
+
+  it('only use valid gear drawings', () => {
     for (const e of EXERCISES) {
       for (const [q, drawn] of Object.entries(e.gearOptions ?? {})) {
         expect(['dumbbell', 'band'], e.id).toContain(q)
