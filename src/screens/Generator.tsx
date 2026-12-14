@@ -5,6 +5,7 @@ import { EXERCISE_MAP } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, MAX_NAME_LENGTH, type BodyArea, type Category, type SessionItem } from '../data/types'
 import { INTENSITIES, estimateItems, generateSession, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
 import { describe, formatDuration } from '../lib/format'
+import { toggleIn } from '../lib/list'
 import { missingCategories, weeklyBalance } from '../lib/progress'
 import { useToday } from '../lib/today'
 import { useLocalize, useT } from '../i18n'
@@ -15,7 +16,6 @@ import { createSession } from '../store/sessions'
 import { showToast } from '../store/toast'
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31)
-const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
 export function Generator() {
   const t = useT()
@@ -77,22 +77,22 @@ export function Generator() {
         </div>
 
         <span className="meta">{t('gen.categories')}</span>
-        <div className="chips">
+        <div className="chips" role="group" aria-label={t('gen.categories')}>
           {CATEGORIES.map((c) => (
             <button key={c} className={`chip${categories.includes(c) ? ' on' : ''}`} aria-pressed={categories.includes(c)}
-              onClick={() => { const next = toggle(categories, c); if (next.length) change(setCategories)(next) }}>{t(`category.${c}`)}</button>
+              onClick={() => { const next = toggleIn(categories, c); if (next.length) change(setCategories)(next) }}>{t(`category.${c}`)}</button>
           ))}
         </div>
 
         <span className="meta">{t('gen.focus')}</span>
-        <div className="chips">
+        <div className="chips" role="group" aria-label={t('gen.focus')}>
           {BODY_AREAS.map((a) => (
-            <button key={a} className={`chip${focus.includes(a) ? ' on' : ''}`} aria-pressed={focus.includes(a)} onClick={() => change(setFocus)(toggle(focus, a))}>{t(`area.${a}`)}</button>
+            <button key={a} className={`chip${focus.includes(a) ? ' on' : ''}`} aria-pressed={focus.includes(a)} onClick={() => change(setFocus)(toggleIn(focus, a))}>{t(`area.${a}`)}</button>
           ))}
         </div>
 
         <span className="meta">{t('gen.equipment')}</span>
-        <div className="chips">
+        <div className="chips" role="group" aria-label={t('gen.equipment')}>
           {EQUIPMENT.map((q) => (
             <button key={q} className={`chip${owned.includes(q) ? ' on' : ''}`} aria-pressed={owned.includes(q)} onClick={() => { toggleEquipment(q); setEdited(null) }}>{t(`equipment.${q}`)}</button>
           ))}
@@ -100,7 +100,7 @@ export function Generator() {
         </div>
 
         <span className="meta">{t('gen.intensity')}</span>
-        <div className="chips">
+        <div className="chips" role="group" aria-label={t('gen.intensity')}>
           {INTENSITIES.map((i) => (
             <button key={i} className={`chip${intensity === i ? ' on' : ''}`} aria-pressed={intensity === i} onClick={() => change(setIntensity)(i)}>{t(`intensity.${i}`)}</button>
           ))}

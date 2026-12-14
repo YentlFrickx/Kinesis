@@ -23,7 +23,10 @@ export function GoalRing({ editable = false }: { editable?: boolean }) {
           cx="32" cy="32" r={R} fill="none" stroke="var(--ring-fg)" strokeWidth="7" strokeLinecap="round"
           strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, done / goal))} transform="rotate(-90 32 32)"
         />
-        <text x="32" y="37" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--fg)">{reached ? '✓' : `${done}/${goal}`}</text>
+        {reached
+          // The same check as the Icon set (a text glyph would fall outside the self-hosted Latin font subset).
+          ? <path d="M20 6 9 17l-5-5" transform="translate(20 20)" fill="none" stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          : <text x="32" y="37" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--fg)">{`${done}/${goal}`}</text>}
       </svg>
       <div>
         <strong>{reached ? t('goal.reached') : t('goal.progress', { done, goal })}</strong>

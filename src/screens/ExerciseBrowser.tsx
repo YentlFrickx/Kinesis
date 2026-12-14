@@ -6,6 +6,7 @@ import { useLocalize, useT } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
 import { describe } from '../lib/format'
+import { toggleIn } from '../lib/list'
 import { DEFAULT_FILTERS, activeFilterCount, filterExercises, recentExerciseIds, type ExerciseFilters, type SortKey } from '../lib/exerciseFilter'
 import { toggleEquipment, useOwnedEquipment } from '../store/equipment'
 import { toggleFavorite, useFavorites } from '../store/favorites'
@@ -16,7 +17,6 @@ const SORTS: SortKey[] = ['az', 'category', 'area']
 /** Filters outlive the component so they persist while the editor's picker is closed and reopened. */
 let savedFilters: ExerciseFilters = DEFAULT_FILTERS
 
-const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
 interface Props {
   /** When set, each card gets an "Add" button (picker mode). */
@@ -56,9 +56,9 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   const needLabel = (x: 'none' | (typeof EQUIPMENT)[number]) => (x === 'none' ? t('browser.needsNone') : t(`equipment.${x}`))
   const active: { key: string; label: string; clear: () => void }[] = [
     ...(f.query.trim() ? [{ key: 'q', label: `“${f.query.trim()}”`, clear: () => setFilters({ query: '' }) }] : []),
-    ...f.categories.map((c) => ({ key: `c-${c}`, label: t(`category.${c}`), clear: () => setFilters({ categories: toggle(f.categories, c) }) })),
-    ...f.areas.map((a) => ({ key: `a-${a}`, label: t(`area.${a}`), clear: () => setFilters({ areas: toggle(f.areas, a) }) })),
-    ...f.equipment.map((x) => ({ key: `e-${x}`, label: needLabel(x), clear: () => setFilters({ equipment: toggle(f.equipment, x) }) })),
+    ...f.categories.map((c) => ({ key: `c-${c}`, label: t(`category.${c}`), clear: () => setFilters({ categories: toggleIn(f.categories, c) }) })),
+    ...f.areas.map((a) => ({ key: `a-${a}`, label: t(`area.${a}`), clear: () => setFilters({ areas: toggleIn(f.areas, a) }) })),
+    ...f.equipment.map((x) => ({ key: `e-${x}`, label: needLabel(x), clear: () => setFilters({ equipment: toggleIn(f.equipment, x) }) })),
     ...(f.perSide !== 'any' ? [{ key: 'side', label: t(`browser.side.${f.perSide}`), clear: () => setFilters({ perSide: 'any' }) }] : []),
     ...(f.mode !== 'any' ? [{ key: 'mode', label: t(`browser.mode.${f.mode}`), clear: () => setFilters({ mode: 'any' }) }] : []),
     ...(f.favoritesOnly ? [{ key: 'fav', label: t('browser.favorites'), clear: () => setFilters({ favoritesOnly: false }) }] : []),
@@ -75,7 +75,7 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
           onClick={() => setFilters({ categories: [] })}>{t('category.all')}</button>
         {CATEGORIES.map((c) => (
           <button key={c} className={`chip ${f.categories.includes(c) ? 'on' : ''}`} aria-pressed={f.categories.includes(c)}
-            onClick={() => setFilters({ categories: toggle(f.categories, c) })}>{t(`category.${c}`)}</button>
+            onClick={() => setFilters({ categories: toggleIn(f.categories, c) })}>{t(`category.${c}`)}</button>
         ))}
       </div>
       <div className="chips" role="group" aria-label={t('browser.quickAria')}>
@@ -100,13 +100,13 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
         <div className="chips" role="group" aria-label={t('browser.areaAria')}>
           {BODY_AREAS.map((a) => (
             <button key={a} className={`chip ${f.areas.includes(a) ? 'on' : ''}`} aria-pressed={f.areas.includes(a)}
-              onClick={() => setFilters({ areas: toggle(f.areas, a) })}>{t(`area.${a}`)}</button>
+              onClick={() => setFilters({ areas: toggleIn(f.areas, a) })}>{t(`area.${a}`)}</button>
           ))}
         </div>
         <div className="chips" role="group" aria-label={t('browser.needsAria')}>
           {(['none', ...EQUIPMENT] as const).map((x) => (
             <button key={x} className={`chip ${f.equipment.includes(x) ? 'on' : ''}`} aria-pressed={f.equipment.includes(x)}
-              onClick={() => setFilters({ equipment: toggle(f.equipment, x) })}>{needLabel(x)}</button>
+              onClick={() => setFilters({ equipment: toggleIn(f.equipment, x) })}>{needLabel(x)}</button>
           ))}
         </div>
         <div className="chips">
