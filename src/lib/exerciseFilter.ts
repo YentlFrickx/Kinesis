@@ -34,7 +34,8 @@ export interface FilterContext {
   areaLabel: (a: BodyArea) => string
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+/** Lower-case without accents, so "plie" finds "Plié" (NFD splits off the combining marks U+0300–U+036F, which are then dropped). */
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 /** Exercises matching every active group (AND across groups, OR within one). Pass already-localised exercises. */
 export function filterExercises(list: readonly Exercise[], f: ExerciseFilters, ctx: FilterContext): Exercise[] {

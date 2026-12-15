@@ -44,6 +44,8 @@ describe('filterExercises', () => {
     expect(run({ query: e.name.toUpperCase() }).some((x) => x.id === e.id)).toBe(true)
     expect(run({ query: e.instructions[0].slice(0, 20) }).some((x) => x.id === e.id)).toBe(true)
     expect(run({ query: 'zzzzqqq' })).toEqual([])
+    const plie = { ...EXERCISES[0], id: 'plie', name: 'Plié squat' }
+    for (const query of ['plie', 'PLIÉ', 'plié']) expect(filterExercises([plie], { ...DEFAULT_FILTERS, query }, ctx), query).toHaveLength(1)
     expect(run({ query: 'glutes' }, { areaLabel: () => 'bil' }).length).toBeGreaterThan(0)
     expect(run({ query: 'bil' }, { areaLabel: () => 'bil' }).length).toBe(EXERCISES.length)
   })
