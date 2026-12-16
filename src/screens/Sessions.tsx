@@ -65,7 +65,9 @@ export function Sessions() {
   // Suggest the session that has gone longest without being completed (never done counts as longest).
   const lastDone = (id: string) => history.find((h) => h.sessionId === id)?.completedAt ?? 0
   const summaries = new Map(sessions.map((s) => [s.id, summary(s, t)]))
-  const playable = sessions.filter((s) => summaries.get(s.id)!.steps.length > 0)
+  // The session with a run in progress already has its own Resume card; suggesting it as well put a second "Start"
+  // for the same session right below, which silently threw the saved progress away.
+  const playable = sessions.filter((s) => summaries.get(s.id)!.steps.length > 0 && !(resumable && s.id === resumable.sessionId))
   const suggested = [...playable].sort((a, b) => lastDone(a.id) - lastDone(b.id))[0]
   const sug = suggested && summaries.get(suggested.id)
   const firstEx = sug?.first && lx(sug.first)

@@ -305,7 +305,8 @@ export function Player({ id }: { id: string }) {
     <div className="player">
       <div className="player-top">
         <button className="icon-btn" aria-label={t('player.end')} onClick={() => setSheet('quit')}><Icon name="x" /></button>
-        <span className="meta" aria-label={t('player.stepOf', { n: state.index + 1, total })}>{state.index + 1} / {total}</span>
+        {/* aria-label is not allowed on a plain span (screen readers read "3 / 40" instead), so the spoken text is separate. */}
+        <span className="meta"><span aria-hidden="true">{state.index + 1} / {total}</span><span className="sr-only">{t('player.stepOf', { n: state.index + 1, total })}</span></span>
         <button className="icon-btn" aria-label={t('player.settings')} onClick={() => setSheet('settings')}><Icon name="sliders" /></button>
       </div>
       {!muted && (voiceStatus === 'no-voice' || voiceStatus === 'unsupported') && (
