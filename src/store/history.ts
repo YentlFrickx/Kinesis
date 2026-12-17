@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { CATEGORIES, EQUIPMENT, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
+import { CATEGORIES, EQUIPMENT, LIMITS, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
 import type { WorkoutItem } from '../lib/workoutText'
 
 export interface HistoryEntry {
@@ -23,12 +23,24 @@ const MAX_ENTRIES = 500
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
-/** A stored item with its optional fields checked (a non-string note used to be pasted into the Copy text as "[object Object]"). */
+const clampInt = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
+/** Widest value range of any mode: the exercise may since have left the library, so its mode is not known here. */
+const VALUE_MAX = Math.max(LIMITS.time.max, LIMITS.reps.max)
+
+/**
+ * A stored item with its fields checked (a non-string note used to be pasted into the Copy text as "[object Object]").
+ * Numbers are clamped like session items are, so a corrupted or hand-edited backup cannot copy "-3 sets x 1e9 reps".
+ */
 function cleanItem(i: unknown): WorkoutItem[] {
   if (!isObject(i) || typeof i.exerciseId !== 'string' || !Number.isFinite(i.value) || !Number.isFinite(i.sets)) return []
   const note = typeof i.note === 'string' ? i.note.trim().slice(0, MAX_NOTE_LENGTH) : ''
   const gear = EQUIPMENT.includes(i.gear as Equipment) ? (i.gear as Equipment) : undefined
-  return [{ exerciseId: i.exerciseId, value: i.value as number, sets: i.sets as number, ...(gear ? { gear } : {}), ...(note ? { note } : {}) }]
+  return [{
+    exerciseId: i.exerciseId,
+    value: clampInt(i.value as number, 1, VALUE_MAX),
+    sets: clampInt(i.sets as number, LIMITS.sets.min, LIMITS.sets.max),
+    ...(gear ? { gear } : {}), ...(note ? { note } : {}),
+  }]
 }
 
 /**
@@ -40,12 +52,14 @@ function cleanEntry(e: unknown): HistoryEntry | undefined {
   if (!isObject(e) || typeof e.id !== 'string' || typeof e.sessionId !== 'string' || typeof e.sessionName !== 'string') return undefined
   if (!Number.isFinite(e.completedAt) || !Number.isFinite(e.durationSec)) return undefined
   const { id, sessionId, sessionName, completedAt, durationSec, categories, items } = e as unknown as HistoryEntry
+  // Counts and durations are whole and non-negative, as recordCompletion writes them (a negative count would
+  // shrink the weekly balance bars, a negative duration the History total).
   const counts = isObject(categories)
-    ? Object.fromEntries(CATEGORIES.flatMap((c) => (Number.isFinite(categories[c]) ? [[c, categories[c]]] : [])))
+    ? Object.fromEntries(CATEGORIES.flatMap((c) => (Number.isFinite(categories[c]) ? [[c, Math.max(0, Math.round(categories[c]!))]] : [])))
     : undefined
   // Only known fields are kept, so a backup file cannot smuggle arbitrary data into storage.
   return {
-    id, sessionId, sessionName, completedAt, durationSec,
+    id, sessionId, sessionName, completedAt, durationSec: Math.max(0, Math.round(durationSec)),
     ...(counts ? { categories: counts } : {}),
     ...(Array.isArray(items) ? { items: items.flatMap(cleanItem) } : {}),
   }

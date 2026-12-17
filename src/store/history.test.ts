@@ -63,6 +63,18 @@ describe('history store', () => {
     ])
   })
 
+  it('clamps stored numbers to the ranges the app writes', async () => {
+    const entry = {
+      id: 'a', sessionId: 's', sessionName: 'A', completedAt: 1, durationSec: -30.4,
+      categories: { strength: -2, stretch: 1.6 },
+      items: [{ exerciseId: 'plank', value: 1e9, sets: -3 }, { exerciseId: 'gone', value: 0.2, sets: 99 }],
+    }
+    const [e] = (await load({ 'rw.history.v1': JSON.stringify({ version: 1, entries: [entry] }) })).h.getHistory()
+    expect(e.durationSec).toBe(0)
+    expect(e.categories).toEqual({ strength: 0, stretch: 2 })
+    expect(e.items).toEqual([{ exerciseId: 'plank', value: 600, sets: 1 }, { exerciseId: 'gone', value: 1, sets: 10 }])
+  })
+
   it('ignores corrupt storage', async () => {
     expect((await load({ 'rw.history.v1': 'zzz' })).h.getHistory()).toEqual([])
   })

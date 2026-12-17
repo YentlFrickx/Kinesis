@@ -15,14 +15,19 @@ export function Heatmap({ weeks = 12 }: { weeks?: number }) {
       {grid.map((week, w) => (
         <div key={w} className="heat-col">
           {week.map((d) => (
-            <span
-              key={d.day}
-              className={`heat-cell${d.future ? ' future' : ''}`}
-              data-level={Math.min(d.count, 3)}
-              role="img"
-              title={label(d.day, d.count)}
-              aria-label={label(d.day, d.count)}
-            />
+            // Days still to come carry no data: hidden from screen readers rather than read out as "0 sessions".
+            d.future ? (
+              <span key={d.day} className="heat-cell future" data-level={0} aria-hidden="true" />
+            ) : (
+              <span
+                key={d.day}
+                className="heat-cell"
+                data-level={Math.min(d.count, 3)}
+                role="img"
+                title={label(d.day, d.count)}
+                aria-label={label(d.day, d.count)}
+              />
+            )
           ))}
         </div>
       ))}
