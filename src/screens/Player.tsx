@@ -208,7 +208,7 @@ export function Player({ id }: { id: string }) {
       parts.push(name)
       if (step.sets > 1) parts.push(t('player.setOf', { set: step.set, sets: step.sets }))
       if (step.side) parts.push(sideLabel(step.side, t))
-      if (step.mode === 'reps') parts.push(`${step.value} ${t('player.repsLabel')}`)
+      if (step.mode === 'reps') parts.push(t('share.reps', { count: step.value })) // plural-aware: "1 rep", not "1 reps"
     } else {
       parts.push(t('player.upNext', { name }))
       if (step.side) parts.push(sideLabel(step.side, t))
@@ -225,10 +225,12 @@ export function Player({ id }: { id: string }) {
 
   // Spoken rep count while auto-advancing rep steps
   const lastRep = useRef(0)
-  useEffect(() => { lastRep.current = 0 }, [state.index])
   useEffect(() => {
     if (!speaksReps(getSpeechSettings().verbosity) || !autoReps || paused || state.finished || !step || step.kind !== 'work' || step.mode !== 'reps') return
     const done = step.value - Math.ceil(state.remainingMs / (SECONDS_PER_REP * 1000))
+    // The count restarted (a new rep step, auto reps toggled off and on, or "Again" on a one-step session that
+    // keeps the same index): re-arm it, otherwise the numbers up to the previous count would be skipped.
+    if (done < lastRep.current) lastRep.current = done
     if (done > lastRep.current) {
       lastRep.current = done
       if (done < step.value) speak(String(done), { priority: 'count' })
