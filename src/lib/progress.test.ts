@@ -65,6 +65,14 @@ describe('comebackDays', () => {
     expect(comebackDays(at(2026, 11, 12).completedAt, NOW)).toBe(0) // 6 days
     expect(comebackDays(at(2026, 11, 11).completedAt, NOW)).toBe(7)
   })
+  it('counts calendar days across daylight-saving changes', () => {
+    // A day is 23 h when the clocks go forward and 25 h when they go back (Europe: 29 Mar / 25 Oct 2026, US: 8 Mar / 1 Nov).
+    for (const [from, to] of [[[2026, 3, 23], [2026, 3, 30]], [[2026, 10, 19], [2026, 10, 26]], [[2026, 3, 2], [2026, 3, 9]], [[2026, 10, 26], [2026, 11, 2]]]) {
+      const now = new Date(to[0], to[1] - 1, to[2], 12).getTime()
+      expect(comebackDays(at(from[0], from[1], from[2]).completedAt, now), `${from} -> ${to}`).toBe(7)
+      expect(comebackDays(at(from[0], from[1], from[2] + 1).completedAt, now), `${from} +1 -> ${to}`).toBe(0)
+    }
+  })
 })
 
 describe('balance', () => {

@@ -91,7 +91,8 @@ export function earnedMilestones(entries: HistoryEntry[], goal: number): Milesto
 /** Whole days since the previous session if that gap was a week or more, otherwise 0. */
 export function comebackDays(previousCompletedAt: number | undefined, now: number): number {
   if (previousCompletedAt === undefined) return 0
-  const days = Math.floor((startOfDay(now) - startOfDay(previousCompletedAt)) / DAY_MS)
+  // Rounded, not floored: a span of local midnights that crosses a daylight-saving change is an hour short or long.
+  const days = Math.round((startOfDay(now) - startOfDay(previousCompletedAt)) / DAY_MS)
   return days >= 7 ? days : 0
 }
 
