@@ -151,7 +151,7 @@ export function Sessions() {
         <span><strong>{t('sessions.generate')}</strong>{t('sessions.generateHint')}</span>
       </button>
 
-      <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
 
       {sheet?.kind === 'settings' && <SettingsSheet onClose={close} onMessage={(m) => { setMsg(m); close() }} fileRef={fileRef} />}
       {sheet?.kind === 'menu' && target && (
