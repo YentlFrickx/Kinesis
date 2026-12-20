@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISE_MAP, EXERCISES } from '../data/exercises'
 import type { Equipment } from '../data/types'
-import { estimateItems, generateSession, replacementFor, type GenOptions } from './generator'
+import { estimateItems, generateSession, notesAfterEdit, replacementFor, type GenOptions } from './generator'
 
 const base: GenOptions = {
   minutes: 20, categories: ['strength', 'stretch'], focus: [], equipment: [], intensity: 'moderate', warmCool: false, seed: 1,
@@ -89,5 +89,17 @@ describe('replacementFor', () => {
     expect(r.items.some((i) => i.exerciseId === rep.exerciseId)).toBe(false)
     expect(ex(rep.exerciseId).category).toBe(ex(r.items[0].exerciseId).category)
     expect(ex(rep.exerciseId).equipment ?? []).toEqual([])
+  })
+})
+
+describe('notesAfterEdit', () => {
+  it('drops the duration notes, which describe the generated total, and keeps the rest', () => {
+    const notes = [
+      { key: 'gen.note.noFocus', params: { category: 'stretch' } },
+      { key: 'gen.note.tooShort', params: { minutes: 20 } },
+      { key: 'gen.note.tooLong', params: { minutes: 9 } },
+      { key: 'gen.note.noMatch' },
+    ] as const
+    expect(notesAfterEdit([...notes]).map((n) => n.key)).toEqual(['gen.note.noFocus', 'gen.note.noMatch'])
   })
 })

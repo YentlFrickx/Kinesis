@@ -41,6 +41,13 @@ export interface GenNote {
   params?: Record<string, string | number>
 }
 
+/**
+ * The notes that still hold once the user has swapped or removed exercises: the duration notes describe the generated
+ * total (e.g. "about 20 min"), which no longer matches the edited list and its updated preview time.
+ */
+export const notesAfterEdit = (notes: readonly GenNote[]): GenNote[] =>
+  notes.filter((n) => n.key !== 'gen.note.tooShort' && n.key !== 'gen.note.tooLong')
+
 export const SET_REST_SEC = 30
 export const TRANSITION_SEC = 10
 const TOLERANCE = 0.1
