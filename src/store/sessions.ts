@@ -19,7 +19,7 @@ function withItemIds(list: Session[]): Session[] {
 
 /** Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list. */
 const isSession = (s: unknown): s is Session =>
-  !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && typeof (s as Session).name === 'string' &&
+  !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && !!(s as Session).id && typeof (s as Session).name === 'string' &&
   Array.isArray((s as Session).items) && (s as Session).items.every((i) => !!i && typeof i === 'object')
 
 const num = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
@@ -51,6 +51,9 @@ function cleanItem(i: Partial<SessionItem> | null | undefined, id: string): Sess
   }
 }
 
+/** A trimmed, length-clamped name; a blank one would leave an unlabeled row (and "Start " buttons) in the sessions list. */
+const cleanName = (name: string) => name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName')
+
 const cleanItems = (items: unknown[], keepIds: boolean): SessionItem[] =>
   items.flatMap((i) => {
     const id = keepIds && typeof (i as SessionItem)?.id === 'string' && (i as SessionItem).id ? (i as SessionItem).id! : newId()
@@ -63,8 +66,13 @@ function read(): Session[] {
     if (!raw) return []
     const data = JSON.parse(raw)
     if (data?.version !== VERSION || !Array.isArray(data.sessions)) return []
-    return (data.sessions as unknown[]).filter(isSession).map((s) => ({
-      ...s,
+    const seen = new Set<string>()
+    // A repeated id would make every edit, delete and React key hit two rows at once: the first one wins.
+    const unique = (data.sessions as unknown[]).filter(isSession).filter((s) => !seen.has(s.id) && !!seen.add(s.id))
+    // Only known fields are kept, as for imports and history entries.
+    return unique.map((s) => ({
+      id: s.id,
+      name: cleanName(s.name),
       items: cleanItems(s.items, true),
       defaultSetRestSec: num(s.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(s.defaultTransitionSec, LIMITS.rest, 10),
@@ -155,23 +163,39 @@ export function duplicateSession(id: string, name?: string): Session | undefined
 /** Backup file: sessions plus favourites and history, so moving to another device or domain keeps everything. */
 export const exportJson = () => JSON.stringify({ version: VERSION, sessions, favorites: getFavorites(), history: getHistory() }, null, 2)
 
-/** Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input. */
+/** What a session contains (name, rests, items without their ids), to recognise one that is already in the list. */
+const content = (s: Session) =>
+  JSON.stringify([s.name, s.defaultSetRestSec, s.defaultTransitionSec, s.items.flatMap((i) => cleanItem(i, '') ?? []).map(({ id: _id, ...rest }) => rest)])
+
+/**
+ * Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input.
+ * A session keeps its id when that id is free, so the history entries from the same backup still point at it (the
+ * sessions list suggests what was done longest ago, and History copies older entries from their session). A session that
+ * is already here unchanged (same id and content, e.g. the same backup imported twice) is skipped; one whose id is taken
+ * by a different session is added as a copy with a new id.
+ */
 export function importJson(text: string): { sessions: number; history: number } {
   const data = JSON.parse(text)
   if (!data || !Array.isArray(data.sessions)) throw new Error('Not a workout export file')
+  const byId = new Map(sessions.map((s) => [s.id, s]))
   const added: Session[] = []
   for (const raw of data.sessions) {
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
-    added.push({
-      id: newId(),
-      // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list, as in the editor.
-      name: raw.name.trim().slice(0, MAX_NAME_LENGTH) || t('sessions.newName'),
+    const id = typeof raw.id === 'string' && raw.id ? raw.id : undefined
+    const session: Session = {
+      id: '',
+      name: cleanName(raw.name),
       items: cleanItems(raw.items, false),
       defaultSetRestSec: num(raw.defaultSetRestSec, LIMITS.rest, 30),
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
-    })
+    }
+    const existing = id === undefined ? undefined : byId.get(id)
+    if (existing && content(existing) === content(session)) continue
+    session.id = id !== undefined && !existing ? id : newId()
+    byId.set(session.id, session)
+    added.push(session)
   }
-  commit([...sessions, ...added])
+  if (added.length) commit([...sessions, ...added])
   if (data.favorites !== undefined) importFavorites(data.favorites)
   const history = importHistory(data.history)
   // Imported history can satisfy milestones (e.g. "10 sessions"); unlock them now rather than after the next workout.

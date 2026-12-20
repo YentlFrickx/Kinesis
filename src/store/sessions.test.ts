@@ -43,13 +43,36 @@ describe('sessions store', () => {
     expect(s.duplicateSession('missing')).toBeUndefined()
   })
 
-  it('round-trips export/import with new ids', async () => {
+  it('skips sessions that are already here unchanged and copies changed ones', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     const a = s.createSession('Mine')
-    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2 }] }))
-    expect(s.importJson(s.exportJson())).toEqual({ sessions: 1, history: 0 })
-    const all = s.exportJson()
-    expect(new Set(ids(JSON.parse(all).sessions)).size).toBe(2)
+    s.updateSession(a.id, (x) => ({ ...x, items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'slow' }] }))
+    const backup = s.exportJson()
+    expect(s.importJson(backup)).toEqual({ sessions: 0, history: 0 }) // the same backup twice adds nothing
+    s.updateSession(a.id, (x) => ({ ...x, items: [{ ...x.items[0], note: 'fast' }] }))
+    expect(s.importJson(backup)).toEqual({ sessions: 1, history: 0 }) // edited since: the backup's version comes in as a copy
+    const all = JSON.parse(s.exportJson()).sessions
+    expect(new Set(ids(all)).size).toBe(2)
+    expect(all.map((x: { items: { note: string }[] }) => x.items[0].note)).toEqual(['fast', 'slow'])
+    // Two different sessions with one id in a file: the second gets a new id.
+    const twice = JSON.stringify({ sessions: [{ id: 'dup', name: 'A', items: [] }, { id: 'dup', name: 'B', items: [] }] })
+    expect(s.importJson(twice).sessions).toBe(2)
+    expect(s.getSession('dup')!.name).toBe('A')
+  })
+
+  it('keeps session ids on a new device, so imported history still points at its session', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const h = await import('./history')
+    const a = s.createSession('Mine')
+    h.recordCompletion(a.id, 'Mine', 60)
+    const backup = s.exportJson()
+
+    installStorage() // a fresh device: starters are seeded, so the backup's starters are already there
+    const s2 = await import('./sessions')
+    const h2 = await import('./history')
+    expect(s2.importJson(backup)).toEqual({ sessions: 1, history: 1 })
+    expect(s2.getSession(h2.getHistory()[0].sessionId)?.name).toBe('Mine')
+    expect(ids(JSON.parse(s2.exportJson()).sessions)).toEqual([...STARTERS.map((x) => x.id), a.id])
   })
 
   it('keeps, trims and clamps item notes on import', async () => {
@@ -179,6 +202,16 @@ describe('item ids', () => {
     expect(session.items[1]).toMatchObject({ exerciseId: 'push-up', value: 1, sets: 2, restAfterSec: 15, note: 'keep me' })
     expect(session.items[1].id).toBeTruthy()
     expect(session.items).toHaveLength(2)
+  })
+
+  it('drops repeated stored ids and blank names, and keeps only known fields', async () => {
+    const one = { id: 'x', name: '  X  ', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [], extra: 'junk' }
+    const stored = { version: 1, sessions: [one, { ...one, name: 'Second X' }, { ...one, id: '' }, { ...one, id: 'y', name: '  ' }] }
+    const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
+    expect(JSON.parse(s.exportJson()).sessions).toEqual([
+      { id: 'x', name: 'X', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [] },
+      { id: 'y', name: 'New session', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [] },
+    ])
   })
 
   it('names an imported session with a blank name', async () => {
