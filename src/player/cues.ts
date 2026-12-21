@@ -71,7 +71,12 @@ export interface SpeakOptions {
 }
 
 function busy(): CuePriority | null {
-  if (current && Date.now() - current.startedAt > STALE_MS) current = null
+  if (current && Date.now() - current.startedAt > STALE_MS) {
+    // The engine never reported the end of that cue. Whatever was waiting behind it is late by now: without
+    // clearing it, it would be spoken after the next cue (e.g. an old exercise name after the current one).
+    current = null
+    queued = null
+  }
   return current?.priority ?? null
 }
 

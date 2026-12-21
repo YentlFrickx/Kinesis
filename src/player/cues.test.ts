@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installStorage } from '../store/testStorage'
+
+class FakeUtterance {
+  text: string
+  voice: unknown = null
+  lang = ''
+  rate = 1
+  volume = 1
+  onend: (() => void) | null = null
+  onerror: (() => void) | null = null
+  constructor(text: string) { this.text = text }
+}
+
+let spoken: FakeUtterance[]
+
+beforeEach(() => {
+  spoken = []
+  vi.useFakeTimers()
+  vi.setSystemTime(0)
+  installStorage()
+  vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+  vi.stubGlobal('speechSynthesis', {
+    getVoices: () => [], // voices not reported yet: speak with the default voice
+    speak: (u: FakeUtterance) => spoken.push(u),
+    cancel: vi.fn(),
+    resume: vi.fn(),
+  })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const texts = () => spoken.map((u) => u.text)
+
+describe('spoken cue queue', () => {
+  it('plays a waiting step announcement when the current one ends', async () => {
+    const { speak } = await import('./cues')
+    expect(speak('Plank')).toBe(true)
+    expect(speak('Rest')).toBe(true)
+    expect(texts()).toEqual(['Plank'])
+    spoken[0].onend!()
+    expect(texts()).toEqual(['Plank', 'Rest'])
+  })
+
+  it('drops a count while something is playing', async () => {
+    const { speak } = await import('./cues')
+    speak('Plank')
+    expect(speak('3', { priority: 'count' })).toBe(false)
+    spoken[0].onend!()
+    expect(texts()).toEqual(['Plank'])
+  })
+
+  it('drops a cue that waited behind one the engine never finished', async () => {
+    const { speak } = await import('./cues')
+    speak('Plank') // this engine never fires `end`
+    speak('Rest') // waits behind it
+    vi.setSystemTime(9000) // the first cue is considered stuck after a few seconds
+    speak('Squat')
+    expect(texts()).toEqual(['Plank', 'Squat'])
+    spoken[1].onend!()
+    // "Rest" is long out of date by now: it must not be spoken after the current exercise.
+    expect(texts()).toEqual(['Plank', 'Squat'])
+  })
+
+  it('stays silent when muted unless forced', async () => {
+    const { setMuted, speak } = await import('./cues')
+    setMuted(true)
+    expect(speak('Plank')).toBe(false)
+    expect(speak('Test', { force: true })).toBe(true)
+    expect(texts()).toEqual(['Test'])
+  })
+})

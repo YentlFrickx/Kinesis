@@ -17,10 +17,13 @@ function withItemIds(list: Session[]): Session[] {
   return list.map((s) => (s.items.every((i) => i.id) ? s : { ...s, items: s.items.map((i) => (i.id ? i : { ...i, id: newId() })) }))
 }
 
-/** Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list. */
+/**
+ * Drops malformed sessions (hand-edited or corrupted storage) so one bad entry cannot wipe the whole list.
+ * Bad items are not checked here: `cleanItems` drops them one by one, so a single corrupt item no longer costs the whole session.
+ */
 const isSession = (s: unknown): s is Session =>
   !!s && typeof s === 'object' && typeof (s as Session).id === 'string' && !!(s as Session).id && typeof (s as Session).name === 'string' &&
-  Array.isArray((s as Session).items) && (s as Session).items.every((i) => !!i && typeof i === 'object')
+  Array.isArray((s as Session).items)
 
 const num = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback

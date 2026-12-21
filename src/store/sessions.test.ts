@@ -183,9 +183,16 @@ describe('item ids', () => {
 
   it('keeps valid stored sessions when one is malformed', async () => {
     const good = { id: 'g', name: 'G', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [{ id: 'i', exerciseId: 'push-up', value: 5, sets: 1 }] }
-    const stored = { version: 1, sessions: [good, null, { id: 'b', name: 'B' }, { id: 'c', name: 'C', items: [null] }] }
+    const stored = { version: 1, sessions: [good, null, { id: 'b', name: 'B' }, 'junk'] }
     const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
     expect(JSON.parse(s.exportJson()).sessions).toEqual([good])
+  })
+
+  it('drops a corrupt stored item without losing the rest of its session', async () => {
+    const item = { id: 'i', exerciseId: 'push-up', value: 5, sets: 1 }
+    const stored = { version: 1, sessions: [{ id: 'c', name: 'C', defaultSetRestSec: 30, defaultTransitionSec: 10, items: [null, 7, 'x', item] }] }
+    const { s } = await load({ 'rw.seeded.v1': '1', 'rw.sessions.v1': JSON.stringify(stored) })
+    expect(s.getSession('c')!.items).toEqual([item])
   })
 
   it('drops stored items whose exercise is gone and clamps corrupt values', async () => {
