@@ -1,15 +1,20 @@
 import { useSyncExternalStore } from 'react'
-import { earnedMilestones, type MilestoneId } from '../lib/progress'
+import { MILESTONES, earnedMilestones, type MilestoneId } from '../lib/progress'
 import { getGoal } from './goal'
 import { getHistory } from './history'
 
 const KEY = 'rw.milestones.v1'
 
-/** Unlocked milestone id -> epoch ms. Stored so a milestone is never lost (e.g. when the goal changes or history is cleared). */
-function read(): Record<string, number> {
+/**
+ * Unlocked milestone id -> epoch ms. Stored so a milestone is never lost (e.g. when the goal changes or history is cleared).
+ * Only known ids with a numeric timestamp are kept, like the other stores, so a corrupt or hand-edited value cannot
+ * count towards "n of 5" on the History screen.
+ */
+function read(): Partial<Record<MilestoneId, number>> {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+    return Object.fromEntries(MILESTONES.flatMap((id) => (Number.isFinite(data[id]) ? [[id, data[id]]] : [])))
   } catch {
     return {}
   }

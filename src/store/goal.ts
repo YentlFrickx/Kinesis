@@ -4,12 +4,14 @@ const KEY = 'rw.goal.v1'
 export const DEFAULT_GOAL = 3
 export const MAX_GOAL = 7
 
-const clamp = (n: number) => Math.min(MAX_GOAL, Math.max(1, Math.round(n)))
+/** A whole number of sessions in 1..MAX_GOAL; anything that is not a finite number falls back to the default. */
+const clamp = (n: unknown) =>
+  typeof n === 'number' && Number.isFinite(n) ? Math.min(MAX_GOAL, Math.max(1, Math.round(n))) : DEFAULT_GOAL
 
 function read(): number {
   try {
-    const n = Number(JSON.parse(localStorage.getItem(KEY) ?? 'null')?.weekly)
-    return Number.isFinite(n) ? clamp(n) : DEFAULT_GOAL
+    // Only a real number counts: `Number(null)` / `Number('')` used to turn a corrupt value into a goal of 1.
+    return clamp(JSON.parse(localStorage.getItem(KEY) ?? 'null')?.weekly)
   } catch {
     return DEFAULT_GOAL
   }
