@@ -151,6 +151,14 @@ describe('sessions store', () => {
 })
 
 describe('item ids', () => {
+  it('are saved with the starters on first launch, so they survive a reload', async () => {
+    const data = installStorage()
+    await import('./sessions')
+    const { sessions } = JSON.parse(data.get('rw.sessions.v1')!)
+    expect(sessions.length).toBeGreaterThan(0)
+    expect(sessions.every((s: { items: { id?: string }[] }) => s.items.every((i) => i.id))).toBe(true)
+  })
+
   it('migrates stored sessions without ids, keeping data and existing ids', async () => {
     const stored = { version: 1, sessions: [{ id: 'x', name: 'X', defaultSetRestSec: 30, defaultTransitionSec: 10,
       items: [{ exerciseId: 'push-up', value: 5, sets: 2, note: 'hi' }, { id: 'keep', exerciseId: 'push-up', value: 6, sets: 1 }] }] }

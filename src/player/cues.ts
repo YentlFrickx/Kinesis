@@ -49,9 +49,9 @@ export function beep(freq = 880, ms = 120) {
 
 export const speechSupported = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
 
-/** True when a spoken cue could be heard: supported, not muted, and (once voices are known) a voice exists for the language. */
+/** True when a spoken cue could be heard: supported, not muted, volume above zero (else the countdown would be silent), and (once voices are known) a voice exists for the language. */
 export function canSpeak(): boolean {
-  if (isMuted() || !speechSupported()) return false
+  if (isMuted() || !speechSupported() || getSpeechSettings().volume === 0) return false
   const voices = speechSynthesis.getVoices()
   return voices.length === 0 || voicesFor(voices, getLocale()).length > 0
 }

@@ -64,6 +64,14 @@ describe('spoken cue queue', () => {
     expect(texts()).toEqual(['Plank', 'Squat'])
   })
 
+  it('reports that nothing can be heard at volume 0, so the countdown beeps instead', async () => {
+    const { canSpeak } = await import('./cues')
+    const { updateSpeechSettings } = await import('./speechSettings')
+    expect(canSpeak()).toBe(true)
+    updateSpeechSettings({ volume: 0 })
+    expect(canSpeak()).toBe(false)
+  })
+
   it('stays silent when muted unless forced', async () => {
     const { setMuted, speak } = await import('./cues')
     setMuted(true)

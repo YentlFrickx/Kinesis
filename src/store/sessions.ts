@@ -115,7 +115,7 @@ export function restoreStarters(): number {
 // Add the starter sessions once, on first launch (also for users who already had sessions).
 try {
   if (localStorage.getItem(SEEDED_KEY) !== '1') {
-    sessions = [...sessions, ...missingStarters().map(cloneStarter)]
+    sessions = withItemIds([...sessions, ...missingStarters().map(cloneStarter)])
     localStorage.setItem(KEY, JSON.stringify({ version: VERSION, sessions }))
     localStorage.setItem(SEEDED_KEY, '1')
   }

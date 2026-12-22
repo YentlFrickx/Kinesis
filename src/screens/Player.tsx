@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Figure } from '../animation/Figure'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
-import type { Exercise } from '../data/types'
 import { formatClock } from '../lib/format'
 import { go } from '../lib/router'
+import { announce } from '../player/announce'
 import { beep, canSpeak, getAutoReps, isMuted, setAutoReps, setMuted, speak, stopSpeaking, vibrate } from '../player/cues'
 import { getSpeechSettings } from '../player/speechSettings'
 import { useVoices } from '../player/useVoices'
 import { speaksCountdownOn, speaksReps } from '../player/voice'
 import { LOCALE_INFO, sessionLabel, useLocale, useLocalize, useT } from '../i18n'
-import { advance, buildSteps, goTo, initState, next, prev, resumeState, SECONDS_PER_REP, type RunState, type Step } from '../player/engine'
+import { advance, buildSteps, goTo, initState, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
 import { usePrefersReducedMotion } from '../lib/reducedMotion'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
@@ -27,16 +27,6 @@ import { snapshotItems, workoutText } from '../lib/workoutText'
 type T = ReturnType<typeof useT>
 
 const sideLabel = (s: 'left' | 'right' | null, t: T) => (s ? t(`side.${s}`) : '')
-
-function announce(step: Step, t: T, lx: (e: Exercise) => Exercise): string {
-  if (step.kind === 'work') {
-    const name = lx(step.exercise).name
-    return step.side ? t('player.say.workSide', { name, side: t(`side.${step.side}Short`) }) : t('player.say.work', { name })
-  }
-  if (step.reason === 'switch') return t('player.say.switch')
-  if (step.reason === 'set') return t('player.say.rest')
-  return t('player.say.getReady', { name: lx(step.next).name })
-}
 
 function useWakeLock(active: boolean) {
   useEffect(() => {
@@ -170,12 +160,8 @@ export function Player({ id }: { id: string }) {
     }
     if (!step) return
     beep(step.kind === 'work' ? 1040 : 520, 200)
-    speak(announce(step, t, lx), { priority: 'step', interrupt: interrupt.current })
-    // The first cue is spoken once, at the start of an exercise (first set, first side), unless verbosity is names-only.
-    if (step.kind === 'work' && step.set === 1 && step.side !== 'right' && getSpeechSettings().verbosity !== 'names') {
-      const cue = lx(step.exercise).cues?.[0]
-      if (cue) speak(cue, { priority: 'count' })
-    }
+    // Coaching cues are part of the announcement unless verbosity is names-only.
+    speak(announce(step, t, lx, getSpeechSettings().verbosity !== 'names'), { priority: 'step', interrupt: interrupt.current })
     interrupt.current = false
     vibrate(step.kind === 'work' ? 200 : 80)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,7 +194,7 @@ export function Player({ id }: { id: string }) {
       parts.push(name)
       if (step.sets > 1) parts.push(t('player.setOf', { set: step.set, sets: step.sets }))
       if (step.side) parts.push(sideLabel(step.side, t))
-      if (step.mode === 'reps') parts.push(`${step.value} ${t('player.repsLabel')}`)
+      if (step.mode === 'reps') parts.push(t('share.reps', { count: step.value }))
     } else {
       parts.push(t('player.upNext', { name }))
       if (step.side) parts.push(sideLabel(step.side, t))
@@ -225,10 +211,11 @@ export function Player({ id }: { id: string }) {
 
   // Spoken rep count while auto-advancing rep steps
   const lastRep = useRef(0)
-  useEffect(() => { lastRep.current = 0 }, [state.index])
   useEffect(() => {
     if (!speaksReps(getSpeechSettings().verbosity) || !autoReps || paused || state.finished || !step || step.kind !== 'work' || step.mode !== 'reps') return
     const done = step.value - Math.ceil(state.remainingMs / (SECONDS_PER_REP * 1000))
+    // The count went backwards: a new step, or the same one restarted (auto reps toggled, "Again"). Count from there.
+    if (done < lastRep.current) lastRep.current = done
     if (done > lastRep.current) {
       lastRep.current = done
       if (done < step.value) speak(String(done), { priority: 'count' })
@@ -264,7 +251,7 @@ export function Player({ id }: { id: string }) {
 
   if (state.finished) {
     return (
-      <div className="player done">
+      <div className="player done" data-title={sessionLabel(session.id, session.name)}>
         <div className="done-mark" aria-hidden="true"><Icon name="check" size={44} /></div>
         <h1>{t('player.complete')}</h1>
         <p className="meta">{sessionLabel(session.id, session.name)}</p>
@@ -302,10 +289,10 @@ export function Player({ id }: { id: string }) {
   const eyebrow = step.kind === 'work' ? t('player.eyebrow.work') : step.reason === 'switch' ? t('player.eyebrow.switch') : step.reason === 'start' ? t('player.eyebrow.start') : t('player.eyebrow.rest')
 
   return (
-    <div className="player">
+    <div className="player" data-title={sessionLabel(session.id, session.name)}>
       <div className="player-top">
         <button className="icon-btn" aria-label={t('player.end')} onClick={() => setSheet('quit')}><Icon name="x" /></button>
-        <span className="meta" aria-label={t('player.stepOf', { n: state.index + 1, total })}>{state.index + 1} / {total}</span>
+        <span className="meta"><span aria-hidden="true">{state.index + 1} / {total}</span><span className="sr-only">{t('player.stepOf', { n: state.index + 1, total })}</span></span>
         <button className="icon-btn" aria-label={t('player.settings')} onClick={() => setSheet('settings')}><Icon name="sliders" /></button>
       </div>
       {!muted && (voiceStatus === 'no-voice' || voiceStatus === 'unsupported') && (

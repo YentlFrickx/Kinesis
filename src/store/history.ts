@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { CATEGORIES, EQUIPMENT, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
+import { CATEGORIES, EQUIPMENT, LIMITS, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
 import type { WorkoutItem } from '../lib/workoutText'
 
 export interface HistoryEntry {
@@ -23,12 +23,16 @@ const MAX_ENTRIES = 500
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
+const clampInt = (n: number, min: number, max = Infinity) => Math.min(max, Math.max(min, Math.round(n)))
+/** Widest value range: the exercise may be gone from the library, so whether this is seconds or reps is unknown. */
+const MAX_VALUE = Math.max(LIMITS.time.max, LIMITS.reps.max)
+
 /** A stored item with its optional fields checked (a non-string note used to be pasted into the Copy text as "[object Object]"). */
 function cleanItem(i: unknown): WorkoutItem[] {
   if (!isObject(i) || typeof i.exerciseId !== 'string' || !Number.isFinite(i.value) || !Number.isFinite(i.sets)) return []
   const note = typeof i.note === 'string' ? i.note.trim().slice(0, MAX_NOTE_LENGTH) : ''
   const gear = EQUIPMENT.includes(i.gear as Equipment) ? (i.gear as Equipment) : undefined
-  return [{ exerciseId: i.exerciseId, value: i.value as number, sets: i.sets as number, ...(gear ? { gear } : {}), ...(note ? { note } : {}) }]
+  return [{ exerciseId: i.exerciseId, value: clampInt(i.value as number, 1, MAX_VALUE), sets: clampInt(i.sets as number, LIMITS.sets.min, LIMITS.sets.max), ...(gear ? { gear } : {}), ...(note ? { note } : {}) }]
 }
 
 /**
@@ -41,11 +45,11 @@ function cleanEntry(e: unknown): HistoryEntry | undefined {
   if (!Number.isFinite(e.completedAt) || !Number.isFinite(e.durationSec)) return undefined
   const { id, sessionId, sessionName, completedAt, durationSec, categories, items } = e as unknown as HistoryEntry
   const counts = isObject(categories)
-    ? Object.fromEntries(CATEGORIES.flatMap((c) => (Number.isFinite(categories[c]) ? [[c, categories[c]]] : [])))
+    ? Object.fromEntries(CATEGORIES.flatMap((c) => (Number.isFinite(categories[c]) ? [[c, clampInt(categories[c]!, 0)]] : [])))
     : undefined
   // Only known fields are kept, so a backup file cannot smuggle arbitrary data into storage.
   return {
-    id, sessionId, sessionName, completedAt, durationSec,
+    id, sessionId, sessionName, completedAt, durationSec: clampInt(durationSec, 0),
     ...(counts ? { categories: counts } : {}),
     ...(Array.isArray(items) ? { items: items.flatMap(cleanItem) } : {}),
   }

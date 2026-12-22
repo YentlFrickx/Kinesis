@@ -8,6 +8,7 @@ import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
 import { go } from '../lib/router'
+import { stepValue } from '../lib/stepper'
 import { buildSteps, estimateSeconds } from '../player/engine'
 import { youllNeed } from '../store/equipment'
 import { getSession, updateSession, useSessions } from '../store/sessions'
@@ -19,12 +20,12 @@ function Stepper({ label, value, min, max, step, suffix, onChange }: {
   onChange: (v: number) => void
 }) {
   const t = useT()
-  const set = (v: number) => onChange(Math.min(max, Math.max(min, v)))
+  const move = (direction: 1 | -1) => onChange(stepValue(value, direction, step, min, max))
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <button className="btn small" onClick={() => set(value - step)} disabled={value <= min} aria-label={t('editor.decrease', { label })}><Icon name="minus" size={16} /></button>
+      <button className="btn small" onClick={() => move(-1)} disabled={value <= min} aria-label={t('editor.decrease', { label })}><Icon name="minus" size={16} /></button>
       <span className="stepper-val">{value}{suffix}</span>
-      <button className="btn small" onClick={() => set(value + step)} disabled={value >= max} aria-label={t('editor.increase', { label })}><Icon name="plus" size={16} /></button>
+      <button className="btn small" onClick={() => move(1)} disabled={value >= max} aria-label={t('editor.increase', { label })}><Icon name="plus" size={16} /></button>
     </div>
   )
 }
@@ -132,6 +133,8 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="editor">
       <button className="link" onClick={() => go('/')}>{t('common.backToSessions')}</button>
+      {/* The name is an input, so without this the page had no heading: no tab title and no focus target on navigation. */}
+      <h1 className="sr-only">{sessionLabel(session.id, session.name)}</h1>
       <input className="name-input" value={sessionLabel(session.id, session.name)} maxLength={MAX_NAME_LENGTH} aria-label={t('editor.sessionName')}
         onChange={(e) => patch((s) => ({ ...s, name: e.target.value }))}
         // A blank name would leave an unlabeled row (and "Start " buttons) in the sessions list.

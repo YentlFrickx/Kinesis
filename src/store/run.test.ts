@@ -16,6 +16,15 @@ const NOW = 1_000_000_000_000
 const base = (sig: string) => ({ sessionId: 's1', signature: sig, index: 3, remainingMs: 12000, activeMs: 5000, savedAt: NOW - 1000 })
 
 describe('run store', () => {
+  it('startSession drops the saved run and opens the player', async () => {
+    const r = await load()
+    vi.stubGlobal('location', { hash: '' })
+    r.saveRun(base(r.sessionSignature(session)))
+    r.startSession('s1')
+    expect(r.getSavedRun()).toBeUndefined()
+    expect(location.hash).toBe('/play/s1')
+  })
+
   it('saves, reloads and clears', async () => {
     const r = await load()
     const run = base(r.sessionSignature(session))

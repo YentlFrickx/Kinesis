@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// CI runs in UTC, which hides daylight-saving bugs: test in a zone that has it (an explicit TZ still wins).
+if (process.env.VITEST) process.env.TZ ??= 'Europe/Brussels'
+
 // BASE_PATH serves the app from a sub-path (e.g. "/<repo-name>/"). Production is at the domain root, so CI leaves it unset.
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
