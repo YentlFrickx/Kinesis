@@ -12,7 +12,7 @@ Kinesis: an offline-capable PWA (React 19 + Vite + TypeScript, no backend) for p
 npm install
 npm run dev        # http://localhost:5173; animation review sheet at /contact.html
 npm run lint       # oxlint (config: .oxlintrc.json)
-npm test           # vitest run (tests are src/**/*.test.ts only, node environment, no component tests)
+npm test           # vitest run (tests are src/**/*.test.ts only, node environment, Europe/Brussels time zone, no component tests)
 npx vitest run src/player/engine.test.ts            # single test file
 npx vitest run -t "name fragment"                   # single test by name
 npm run build      # tsc -b && vite build (typecheck is part of build)

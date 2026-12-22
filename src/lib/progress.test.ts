@@ -65,6 +65,15 @@ describe('comebackDays', () => {
     expect(comebackDays(at(2026, 11, 12).completedAt, NOW)).toBe(0) // 6 days
     expect(comebackDays(at(2026, 11, 11).completedAt, NOW)).toBe(7)
   })
+
+  it('counts calendar days across clock changes (tests run in Europe/Brussels, see vite.config.ts)', () => {
+    // Summer time starts Sun 29 Mar 2026 (that week is an hour short) and ends Sun 25 Oct 2026.
+    expect(new Date(2026, 2, 30).getTimezoneOffset()).not.toBe(new Date(2026, 2, 23).getTimezoneOffset())
+    expect(comebackDays(at(2026, 3, 23).completedAt, new Date(2026, 2, 30, 9).getTime())).toBe(7)
+    expect(comebackDays(at(2026, 3, 24).completedAt, new Date(2026, 2, 30, 9).getTime())).toBe(0)
+    expect(comebackDays(at(2026, 10, 19).completedAt, new Date(2026, 9, 26, 9).getTime())).toBe(7)
+    expect(comebackDays(at(2026, 10, 20).completedAt, new Date(2026, 9, 26, 9).getTime())).toBe(0)
+  })
 })
 
 describe('balance', () => {

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { Icon } from '../components/Icon'
 import { isoDate } from '../lib/format'
 import { Sheet } from '../components/Sheet'
@@ -12,7 +13,7 @@ import { VoiceSettings } from './VoiceSettings'
 export function SettingsSheet({ onClose, onMessage, fileRef }: {
   onClose: () => void
   onMessage: (m: string) => void
-  fileRef: React.RefObject<HTMLInputElement | null>
+  fileRef: RefObject<HTMLInputElement | null>
 }) {
   const sessions = useSessions()
   // The backup also carries history and favourites, so it is worth making even with every session deleted.

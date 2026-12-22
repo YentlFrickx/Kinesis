@@ -56,8 +56,8 @@ export function Sessions() {
     try {
       const added = importJson(await file.text())
       setMsg([t('msg.imported', { count: added.sessions }), ...(added.history ? [t('msg.importedHistory', { count: added.history })] : [])].join(' '))
-    } catch (err) {
-      setMsg(t('msg.importFailed', { error: (err as Error).message }))
+    } catch {
+      setMsg(t('msg.importFailed'))
     }
     if (fileRef.current) fileRef.current.value = ''
   }
@@ -65,7 +65,8 @@ export function Sessions() {
   // Suggest the session that has gone longest without being completed (never done counts as longest).
   const lastDone = (id: string) => history.find((h) => h.sessionId === id)?.completedAt ?? 0
   const summaries = new Map(sessions.map((s) => [s.id, summary(s, t)]))
-  const playable = sessions.filter((s) => summaries.get(s.id)!.steps.length > 0)
+  // The session in progress already has its Continue card; starting it from here would discard that run.
+  const playable = sessions.filter((s) => summaries.get(s.id)!.steps.length > 0 && !(resumable && s.id === resumeSession?.id))
   const suggested = [...playable].sort((a, b) => lastDone(a.id) - lastDone(b.id))[0]
   const sug = suggested && summaries.get(suggested.id)
   const firstEx = sug?.first && lx(sug.first)
@@ -112,8 +113,9 @@ export function Sessions() {
         <div className="days" role="group" aria-label={t('sessions.thisWeek')}>
           {days.map((d, i) => (
             <div key={d.day} className={`day${d.count ? ' on' : ''}${d.today ? ' today' : ''}`}>
-              <i aria-label={d.count ? t('sessions.sessionCount', { count: d.count }) : undefined}>{d.count ? <Icon name="check" size={14} /> : null}</i>
+              <i>{d.count ? <Icon name="check" size={14} /> : null}</i>
               {letters[i]}
+              {d.count > 0 && <span className="sr-only">{t('sessions.sessionCount', { count: d.count })}</span>}
             </div>
           ))}
         </div>
@@ -151,7 +153,7 @@ export function Sessions() {
         <span><strong>{t('sessions.generate')}</strong>{t('sessions.generateHint')}</span>
       </button>
 
-      <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
 
       {sheet?.kind === 'settings' && <SettingsSheet onClose={close} onMessage={(m) => { setMsg(m); close() }} fileRef={fileRef} />}
       {sheet?.kind === 'menu' && target && (

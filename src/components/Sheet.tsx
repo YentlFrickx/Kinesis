@@ -6,6 +6,8 @@ interface Props {
   children: ReactNode
 }
 
+const FOCUSABLE = 'button:not([disabled]), select:not([disabled]), input:not([disabled])'
+
 /** Bottom sheet dialog: replaces window.confirm and holds secondary actions. Escape or the scrim closes it. */
 export function Sheet({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
@@ -16,9 +18,17 @@ export function Sheet({ title, onClose, children }: Props) {
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLElement>('button, select, input')?.focus()
+    ref.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close.current() }
+      if (e.key === 'Escape') { e.stopPropagation(); close.current(); return }
+      // aria-modal promises that the page behind is out of reach: wrap Tab inside the sheet.
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)
+      const [first, last] = [items[0], items[items.length - 1]]
+      if (!first) return
+      const at = document.activeElement
+      const outside = !ref.current.contains(at)
+      if (e.shiftKey ? outside || at === first : outside || at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus() }
     }
     document.addEventListener('keydown', onKey)
     return () => {

@@ -63,6 +63,18 @@ describe('history store', () => {
     ])
   })
 
+  it('clamps out-of-range numbers', async () => {
+    const entry = {
+      id: 'a', sessionId: 's', sessionName: 'A', completedAt: 1, durationSec: -60,
+      categories: { strength: -2, stretch: 1.4 },
+      items: [{ exerciseId: 'plank', value: 1e6, sets: -3 }, { exerciseId: 'plank', value: 0, sets: 99 }],
+    }
+    const [e] = (await load({ 'rw.history.v1': JSON.stringify({ version: 1, entries: [entry] }) })).h.getHistory()
+    expect(e.durationSec).toBe(0)
+    expect(e.categories).toEqual({ strength: 0, stretch: 1 })
+    expect(e.items).toEqual([{ exerciseId: 'plank', value: 600, sets: 1 }, { exerciseId: 'plank', value: 1, sets: 10 }])
+  })
+
   it('ignores corrupt storage', async () => {
     expect((await load({ 'rw.history.v1': 'zzz' })).h.getHistory()).toEqual([])
   })

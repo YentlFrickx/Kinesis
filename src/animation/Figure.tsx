@@ -46,7 +46,7 @@ export function Figure({ frames, props = [], gear = [], playing = true, forceMot
   const { width, height, floorY } = VIEWBOX
   return (
     <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}
-      className={`figure ${className ?? ''}`}>
+      className={className ? `figure ${className}` : 'figure'}>
       <line x1="10" x2={width - 10} y1={floorY + 3} y2={floorY + 3} className="floor" />
       {props.map((p, i) => (
         <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx="2" className="prop" />

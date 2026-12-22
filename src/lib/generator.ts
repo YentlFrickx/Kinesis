@@ -29,7 +29,6 @@ export interface GenOptions {
 export interface GenResult {
   items: SessionItem[]
   seconds: number
-  targetSeconds: number
   /** True when `seconds` is within ±10% of the target. */
   withinTolerance: boolean
   notes: GenNote[]
@@ -168,7 +167,7 @@ export function generateSession(opts: GenOptions): GenResult {
   const exercises = cats.flatMap(taken)
   if (exercises.length === 0) {
     notes.push({ key: 'gen.note.noMatch' })
-    return { items: [], seconds: 0, targetSeconds: target, withinTolerance: false, notes }
+    return { items: [], seconds: 0, withinTolerance: false, notes }
   }
 
   // Fine-tune the amount of work per exercise so the total lands on the target.
@@ -187,7 +186,7 @@ export function generateSession(opts: GenOptions): GenResult {
   if (!withinTolerance) {
     notes.push({ key: seconds < target ? 'gen.note.tooShort' : 'gen.note.tooLong', params: { minutes: Math.round(seconds / 60) } })
   }
-  return { items, seconds, targetSeconds: target, withinTolerance, notes }
+  return { items, seconds, withinTolerance, notes }
 }
 
 /** Another exercise of the same category (respecting equipment) to swap in for `items[index]`, or undefined if none is left. */
