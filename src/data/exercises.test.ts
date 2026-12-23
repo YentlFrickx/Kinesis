@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { COACHING } from './coaching'
+import { GEAR_OPTIONS } from './gearOptions'
 import { EXERCISES, EXERCISE_MAP, withGear } from './exercises'
 import { BODY_AREAS } from './types'
 
@@ -63,7 +65,12 @@ describe('coaching content', () => {
 })
 
 describe('gear options', () => {
-  it('only reference known exercises and valid gear drawings', () => {
+  it('and coaching are only keyed by exercises in the library', () => {
+    // Both are merged in by id, so a key left behind after a rename would silently do nothing.
+    expect([...Object.keys(COACHING), ...Object.keys(GEAR_OPTIONS)].filter((id) => !EXERCISE_MAP.has(id))).toEqual([])
+  })
+
+  it('only use valid gear drawings', () => {
     for (const e of EXERCISES) {
       for (const [q, drawn] of Object.entries(e.gearOptions ?? {})) {
         expect(['dumbbell', 'band'], e.id).toContain(q)

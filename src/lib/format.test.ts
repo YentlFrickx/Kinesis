@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatDuration, isoDate } from './format'
+import { describe as amount, formatClock, formatDuration, isoDate } from './format'
 
 describe('formatDuration', () => {
   it('formats seconds, minutes and both', () => {
@@ -27,5 +27,13 @@ describe('isoDate', () => {
   it('formats the local calendar date with zero padding', () => {
     expect(isoDate(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05')
     expect(isoDate(new Date(2026, 10, 28, 0, 0).getTime())).toBe('2026-11-28')
+  })
+})
+
+describe('describe', () => {
+  it('lists sets, amount and side, with a singular rep', () => {
+    expect(amount('time', 30, 2, true)).toBe('2 × 30s / side')
+    expect(amount('reps', 12, 1, false)).toBe('12 reps')
+    expect(amount('reps', 1, 1, false)).toBe('1 rep')
   })
 })

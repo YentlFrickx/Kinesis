@@ -141,6 +141,12 @@ export function updateSession(id: string, patch: (s: Session) => Session) {
   commit(sessions.map((s) => (s.id === id ? patch(s) : s)))
 }
 
+/** Gives a session whose name was cleared the default one (the editor calls this when the user leaves the field or the page). */
+export function fillBlankName(id: string) {
+  const s = getSession(id)
+  if (s && !s.name.trim()) updateSession(id, (x) => ({ ...x, name: cleanName(x.name) }))
+}
+
 export function deleteSession(id: string) {
   commit(sessions.filter((s) => s.id !== id))
 }
@@ -158,7 +164,7 @@ export const sessionIndex = (id: string) => sessions.findIndex((s) => s.id === i
 export function duplicateSession(id: string, name?: string): Session | undefined {
   const src = getSession(id)
   if (!src) return
-  const copy: Session = { ...src, id: newId(), name: name ?? `${src.name} ${t('sessions.copySuffix')}`, items: src.items.map((i) => ({ ...i, id: newId() })) }
+  const copy: Session = { ...src, id: newId(), name: cleanName(name ?? `${src.name} ${t('sessions.copySuffix')}`), items: src.items.map((i) => ({ ...i, id: newId() })) }
   commit([...sessions, copy])
   return copy
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise, Session } from '../data/types'
-import { advance, buildSteps, estimateSeconds, goTo, initState, next, resumeState, SECONDS_PER_REP, stepMs, SWITCH_SECONDS } from './engine'
+import { advance, buildSteps, estimateSeconds, goTo, initState, msToFinish, next, prev, resumeState, SECONDS_PER_REP, stepMs, SWITCH_SECONDS } from './engine'
 
 const ex = (id: string, o: Partial<Exercise> = {}): Exercise => ({
   id, name: id, category: 'strength', bodyAreas: [], mode: 'time', defaultValue: 30,
@@ -145,5 +145,33 @@ describe('resumeState', () => {
   })
   it('a rep step saved while paced waits for Done when auto-reps is now off', () => {
     expect(resumeState(steps, rep, 4_000, false).remainingMs).toBe(Infinity)
+  })
+})
+
+describe('prev', () => {
+  it('goes back one step at its full length and stops at the first', () => {
+    const steps = buildSteps(session([{ exerciseId: 'plank', value: 30, sets: 1 }]), lookup)
+    expect(prev(steps, { index: 1, remainingMs: 5, finished: false })).toEqual(goTo(steps, 0))
+    expect(prev(steps, goTo(steps, 0))).toEqual(goTo(steps, 0))
+  })
+})
+
+describe('msToFinish', () => {
+  const timed = buildSteps(session([{ exerciseId: 'plank', value: 30, sets: 2 }]), lookup) // 10 + 30 + 20 + 30
+  it('adds the rest of the current step to the steps after it', () => {
+    expect(msToFinish(timed, initState(timed))).toBe(90_000)
+    expect(msToFinish(timed, { index: 2, remainingMs: 1500, finished: false })).toBe(31_500)
+    expect(msToFinish(timed, goTo(timed, timed.length))).toBe(0)
+  })
+  it('is the time after which advance() finishes', () => {
+    const st = { index: 1, remainingMs: 12_345, finished: false }
+    const left = msToFinish(timed, st)
+    expect(advance(timed, st, left - 1).finished).toBe(false)
+    expect(advance(timed, st, left).finished).toBe(true)
+  })
+  it('is unbounded while a manual rep step is ahead, but not when reps are paced', () => {
+    const reps = buildSteps(session([{ exerciseId: 'bridge', value: 5, sets: 1 }]), lookup)
+    expect(msToFinish(reps, initState(reps))).toBe(Infinity)
+    expect(msToFinish(reps, initState(reps, true), true)).toBe(10_000 + 5 * SECONDS_PER_REP * 1000)
   })
 })

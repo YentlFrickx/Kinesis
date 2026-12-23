@@ -24,11 +24,10 @@ export const en = {
   'unit.seconds': '{n}s',
   'unit.minutes': '{n} min',
   'unit.minutesSeconds': '{m} min {s}s',
-  'unit.reps': '{n} reps',
   'unit.perSide': '/ side',
   'unit.sets': '{n} ×',
 
-  // plain-text summary for pasting (Strava etc.)
+  // plain-text summary for pasting (Strava etc.); the rep counts are used throughout the app
   'share.sets_one': '{count} set',
   'share.sets_other': '{count} sets',
   'share.reps_one': '{count} rep',
@@ -256,7 +255,7 @@ export const en = {
   'history.removeAria': 'Remove {name} from history',
   'history.clear': 'Clear history',
   'history.clearTitle': 'Clear all history?',
-  'history.clearBody': 'This removes every completed session and resets your streak and goal progress.',
+  'history.clearBody': 'This removes every completed session and resets your progress towards this week’s goal.',
   'history.keep': 'Keep history',
   'history.today': 'Today',
   'history.yesterday': 'Yesterday',
@@ -318,7 +317,8 @@ export const en = {
   'player.secondsLeft': '{n} seconds left',
   'player.animate': 'Play animation',
   'player.animateStop': 'Stop animation',
-  'player.repsLabel': 'reps',
+  'player.repsLabel_one': 'rep',
+  'player.repsLabel_other': 'reps',
   'player.prev': 'Back',
   'player.skip': 'Skip',
   'player.pause': 'Pause',
