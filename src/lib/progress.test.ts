@@ -59,6 +59,15 @@ describe('milestones', () => {
   })
 })
 
+describe('session count milestones', () => {
+  it('unlock at 10 and 50', () => {
+    const many = (n: number) => Array.from({ length: n }, () => at(2026, 11, 2))
+    expect(earnedMilestones(many(9), 99)).toEqual(['first-session'])
+    expect(earnedMilestones(many(10), 99)).toEqual(['first-session', 'sessions-10'])
+    expect(earnedMilestones(many(50), 99)).toEqual(['first-session', 'sessions-10', 'sessions-50'])
+  })
+})
+
 describe('comebackDays', () => {
   it('only triggers after a week or more', () => {
     expect(comebackDays(undefined, NOW)).toBe(0)

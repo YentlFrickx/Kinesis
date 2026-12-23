@@ -80,3 +80,18 @@ describe('spoken cue queue', () => {
     expect(texts()).toEqual(['Test'])
   })
 })
+
+describe('sound preferences', () => {
+  it('are stored, and muting cuts off speech and whatever was waiting', async () => {
+    const { getAutoReps, isMuted, setAutoReps, setMuted, speak } = await import('./cues')
+    expect([getAutoReps(), isMuted()]).toEqual([false, false])
+    setAutoReps(true)
+    speak('Plank')
+    speak('Rest')
+    setMuted(true)
+    expect([getAutoReps(), isMuted()]).toEqual([true, true])
+    expect(speechSynthesis.cancel).toHaveBeenCalled()
+    spoken[0].onend!()
+    expect(texts()).toEqual(['Plank'])
+  })
+})

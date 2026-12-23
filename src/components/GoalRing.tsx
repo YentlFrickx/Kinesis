@@ -4,10 +4,14 @@ import { sessionsThisWeek } from '../lib/progress'
 import { useToday } from '../lib/today'
 import { MAX_GOAL, setGoal, useGoal } from '../store/goal'
 import { useHistory } from '../store/history'
+import { syncMilestones } from '../store/milestones'
 import { Icon } from './Icon'
 
 const R = 26
 const C = 2 * Math.PI * R
+
+/** A lower goal can already have been met in a past week: unlock that milestone now, not after the next workout. */
+const changeGoal = (n: number) => { setGoal(n); syncMilestones() }
 
 export function GoalRing({ editable = false }: { editable?: boolean }) {
   const t = useT()
@@ -23,7 +27,9 @@ export function GoalRing({ editable = false }: { editable?: boolean }) {
           cx="32" cy="32" r={R} fill="none" stroke="var(--ring-fg)" strokeWidth="7" strokeLinecap="round"
           strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, done / goal))} transform="rotate(-90 32 32)"
         />
-        <text x="32" y="37" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--fg)">{reached ? '✓' : `${done}/${goal}`}</text>
+        {reached
+          ? <path d="M40 26 29 37l-5-5" fill="none" stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          : <text x="32" y="37" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--fg)">{`${done}/${goal}`}</text>}
       </svg>
       <div>
         <strong>{reached ? t('goal.reached') : t('goal.progress', { done, goal })}</strong>
@@ -42,9 +48,9 @@ export function GoalRing({ editable = false }: { editable?: boolean }) {
       <div className="goal-main">{body}</div>
       <div className="goal-edit">
         <span className="meta">{t('goal.weekly')}</span>
-        <button className="btn small" aria-label={t('goal.decrease')} disabled={goal <= 1} onClick={() => setGoal(goal - 1)}><Icon name="minus" size={16} /></button>
+        <button className="btn small" aria-label={t('goal.decrease')} disabled={goal <= 1} onClick={() => changeGoal(goal - 1)}><Icon name="minus" size={16} /></button>
         <strong>{goal}</strong>
-        <button className="btn small" aria-label={t('goal.increase')} disabled={goal >= MAX_GOAL} onClick={() => setGoal(goal + 1)}><Icon name="plus" size={16} /></button>
+        <button className="btn small" aria-label={t('goal.increase')} disabled={goal >= MAX_GOAL} onClick={() => changeGoal(goal + 1)}><Icon name="plus" size={16} /></button>
       </div>
     </div>
   )

@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
 const QUERY = '(prefers-reduced-motion: reduce)'
-const mq = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(QUERY) : null)
+// One shared query: every animated figure reads it on each frame.
+const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(QUERY) : null
 
-const prefersReducedMotion = () => mq()?.matches ?? false
+const prefersReducedMotion = () => media?.matches ?? false
 
 // Module-level, so the subscription survives re-renders (the player renders ~10×/s).
 const subscribe = (cb: () => void) => {
-  const m = mq()
-  m?.addEventListener('change', cb)
-  return () => m?.removeEventListener('change', cb)
+  media?.addEventListener('change', cb)
+  return () => media?.removeEventListener('change', cb)
 }
 
 export function usePrefersReducedMotion(): boolean {

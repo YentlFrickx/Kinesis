@@ -9,7 +9,7 @@ import { getSpeechSettings } from '../player/speechSettings'
 import { useVoices } from '../player/useVoices'
 import { speaksCountdownOn, speaksReps } from '../player/voice'
 import { LOCALE_INFO, sessionLabel, useLocale, useLocalize, useT } from '../i18n'
-import { advance, buildSteps, goTo, initState, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
+import { advance, buildSteps, goTo, initState, msToFinish, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
 import { usePrefersReducedMotion } from '../lib/reducedMotion'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
@@ -22,7 +22,7 @@ import { clearRun, getSavedRun, saveRun, sessionSignature, validateRun } from '.
 import { getSession } from '../store/sessions'
 import { showToast } from '../store/toast'
 import { copyText } from '../lib/clipboard'
-import { snapshotItems, workoutText } from '../lib/workoutText'
+import { noteText, snapshotItems, workoutText } from '../lib/workoutText'
 
 type T = ReturnType<typeof useT>
 
@@ -120,7 +120,8 @@ export function Player({ id }: { id: string }) {
       const now = Date.now()
       const dt = Math.max(0, now - last)
       last = now
-      activeMs.current += dt
+      // Only time up to the end counts: a run that finished while the screen was locked must not log the whole gap.
+      activeMs.current += Math.min(dt, msToFinish(steps, snap.current, autoReps))
       setState((s) => advance(steps, s, dt, autoReps))
     }
     const t = setInterval(tick, 100)
@@ -285,6 +286,7 @@ export function Player({ id }: { id: string }) {
           ? t('player.heading.set')
           : step.reason === 'start' ? t('player.heading.start') : t('player.heading.next')
 
+  const note = noteText(session.items[step.itemIndex])
   const segments = itemRanges.map((r) => (r ? Math.min(1, Math.max(0, (state.index - r.first) / r.count)) : 0))
   const eyebrow = step.kind === 'work' ? t('player.eyebrow.work') : step.reason === 'switch' ? t('player.eyebrow.switch') : step.reason === 'start' ? t('player.eyebrow.start') : t('player.eyebrow.rest')
 
@@ -329,10 +331,10 @@ export function Player({ id }: { id: string }) {
         </button>
       )}
       <div className="big" aria-live="off">
-        {isRepWork ? <>{step.value}<small>{t('player.repsLabel')}</small></> : formatClock(state.remainingMs / 1000)}
+        {isRepWork ? <>{step.value}<small>{t('player.repsLabel', { count: step.value })}</small></> : formatClock(state.remainingMs / 1000)}
       </div>
 
-      {session.items[step.itemIndex]?.note && <p className="note-line">{session.items[step.itemIndex].note}</p>}
+      {note && <p className="note-line">{note}</p>}
       <div className="player-tips"><Tips key={exercise.id} exercise={exercise} /></div>
 
       <div className="controls">

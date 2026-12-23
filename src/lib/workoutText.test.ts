@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { localizeExercise } from '../i18n'
 import { translate } from '../i18n/core'
-import { snapshotItems, workoutText } from './workoutText'
+import { noteText, snapshotItems, workoutText } from './workoutText'
 
 const en = (k: Parameters<typeof translate>[1], p?: Parameters<typeof translate>[2]) => translate('en', k, p)
 const ids = [...EXERCISE_MAP.values()]
@@ -20,6 +20,17 @@ describe('workoutText', () => {
   })
   it('snapshots only the fields worth keeping', () => {
     expect(snapshotItems([{ id: 'x', exerciseId: 'a', value: 1, sets: 2, restAfterSec: 5 }])).toEqual([{ exerciseId: 'a', value: 1, sets: 2 }])
+  })
+})
+
+describe('notes', () => {
+  it('are trimmed, and left out when only spaces', () => {
+    expect(noteText({ note: ' slow ' })).toBe('slow')
+    expect(noteText({})).toBe('')
+    expect(noteText(undefined)).toBe('')
+    const items = [{ exerciseId: reps.id, value: 5, sets: 1, note: '   ' }, { exerciseId: reps.id, value: 5, sets: 1, note: ' slow ' }]
+    expect(snapshotItems(items).map((i) => i.note)).toEqual([undefined, 'slow'])
+    expect(workoutText('S', items, (i) => EXERCISE_MAP.get(i), en)).toBe(`S\n${reps.name}: 1 set x 5 reps\n${reps.name}: 1 set x 5 reps (slow)`)
   })
 })
 

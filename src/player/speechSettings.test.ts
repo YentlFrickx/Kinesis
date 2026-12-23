@@ -9,8 +9,11 @@ const load = async (initial?: Record<string, string>) => {
 
 describe('speech settings store', () => {
   it('takes over the voice saved before there were languages', async () => {
-    const { s } = await load({ 'rw.voice': 'old-voice' })
+    const { data, s } = await load({ 'rw.voice': 'old-voice' })
     expect(s.getSpeechSettings().voices).toEqual({ en: 'old-voice' })
+    s.updateSpeechSettings({ rate: 1.2 }) // the first save migrates it and removes the old key
+    expect(JSON.parse(data.get('rw.speech.v1')!).voices).toEqual({ en: 'old-voice' })
+    expect(data.has('rw.voice')).toBe(false)
   })
 
   it('falls back to defaults on corrupt storage', async () => {

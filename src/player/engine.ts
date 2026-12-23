@@ -123,5 +123,11 @@ export function advance(steps: Step[], st: RunState, dtMs: number, autoReps = fa
   return cur
 }
 
+/** Time left until the run finishes by itself; Infinity when a manual (rep) step is still ahead. */
+export function msToFinish(steps: Step[], st: RunState, autoReps = false): number {
+  if (st.finished) return 0
+  return steps.slice(st.index + 1).reduce((sum, s) => sum + stepMs(s, autoReps), st.remainingMs)
+}
+
 export const next = (steps: Step[], st: RunState, autoReps = false): RunState => goTo(steps, st.index + 1, autoReps)
 export const prev = (steps: Step[], st: RunState, autoReps = false): RunState => goTo(steps, st.index - 1, autoReps)

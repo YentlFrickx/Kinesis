@@ -63,6 +63,7 @@ describe('exercise content', () => {
         expect(c?.commonMistakes.length, `${l}:${e.id} mistakes`).toBe(e.commonMistakes?.length)
       }
       expect(Object.keys(text).filter((id) => !EXERCISES.some((e) => e.id === id)), l).toEqual([])
+      expect(Object.keys(COACHING_TEXT[l] ?? {}).filter((id) => !EXERCISES.some((e) => e.id === id)), `${l} coaching`).toEqual([])
     }
   })
 })

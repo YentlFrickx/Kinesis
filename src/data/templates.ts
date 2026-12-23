@@ -1,8 +1,8 @@
 import type { Session } from './types'
 
 /**
- * Starter sessions, added once on first launch (and restorable from the
- * Sessions screen). Ids are fixed so they are never added twice.
+ * Starter sessions, added once on first launch (and restorable from
+ * Settings). Ids are fixed so they are never added twice.
  */
 export const STARTERS: Session[] = [
   {

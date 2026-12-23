@@ -62,3 +62,39 @@ test('the browser bar follows a manual theme', async ({ page }) => {
   const colors = await page.locator('meta[name="theme-color"]').evaluateAll((m) => m.map((x) => (x as HTMLMetaElement).content))
   expect(colors).toEqual(['#151210', '#151210'])
 })
+
+test('a session name cleared before going back gets the default name', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByLabel('Session name').fill('')
+  await page.goBack() // unmounts the field without a blur
+  await expect(page.getByRole('button', { name: 'More for New session' })).toBeVisible()
+})
+
+test('lowering the weekly goal unlocks a milestone that is now met', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('rw.history.v1')) return
+    localStorage.setItem('rw.goal.v1', JSON.stringify({ weekly: 2 }))
+    localStorage.setItem('rw.history.v1', JSON.stringify({ version: 1, entries: [{ id: 'a', sessionId: 's', sessionName: 'Run prep', completedAt: Date.now(), durationSec: 60 }] }))
+  })
+  await page.goto('/#/history')
+  await expect(page.getByRole('heading', { name: 'Milestones · 1/5' })).toBeVisible()
+  await page.getByRole('button', { name: 'Decrease weekly goal' }).click()
+  await expect(page.getByRole('heading', { name: 'Milestones · 2/5' })).toBeVisible()
+})
+
+test('a run that ends while the phone is locked only logs the time it took', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(() => {
+    localStorage.setItem('rw.seeded.v1', '1')
+    localStorage.setItem('rw.sessions.v1', JSON.stringify({ version: 1, sessions: [
+      { id: 'hold', name: 'Hold', defaultSetRestSec: 0, defaultTransitionSec: 0, items: [{ exerciseId: 'forearm-plank', value: 60, sets: 1 }] },
+    ] }))
+  })
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+  await page.clock.fastForward('02:00:00') // timers were suspended: one late tick covers the whole gap
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByText('1 session completed · 1 min total')).toBeVisible()
+})

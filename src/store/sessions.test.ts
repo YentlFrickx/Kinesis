@@ -235,3 +235,21 @@ describe('item ids', () => {
     expect(JSON.parse(s.exportJson()).sessions[0].name).toBe('New session')
   })
 })
+
+describe('session names', () => {
+  it('fills in a name that was cleared, and leaves others alone', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const [a, b] = [s.createSession('A'), s.createSession('B')]
+    s.updateSession(a.id, (x) => ({ ...x, name: '  ' }))
+    s.fillBlankName(a.id)
+    s.fillBlankName(b.id)
+    s.fillBlankName('deleted')
+    expect(s.getSession(a.id)!.name).toBe('New session')
+    expect(s.getSession(b.id)!.name).toBe('B')
+  })
+  it('keeps the name of a duplicate within the limit', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const a = s.createSession('x'.repeat(80))
+    expect(s.duplicateSession(a.id)!.name).toHaveLength(80)
+  })
+})
