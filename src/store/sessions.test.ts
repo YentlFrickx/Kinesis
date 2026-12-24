@@ -250,6 +250,9 @@ describe('session names', () => {
   it('keeps the name of a duplicate within the limit', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     const a = s.createSession('x'.repeat(80))
-    expect(s.duplicateSession(a.id)!.name).toHaveLength(80)
+    const { name } = s.duplicateSession(a.id)!
+    expect(name).toHaveLength(80)
+    expect(name.endsWith('x (copy)')).toBe(true) // still recognisable as the copy
+    expect(s.duplicateSession(a.id, 'Shown name')!.name).toBe('Shown name (copy)')
   })
 })

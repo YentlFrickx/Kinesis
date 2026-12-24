@@ -66,6 +66,10 @@ function rng(seed: number): () => number {
   }
 }
 
+/** The minutes to put in a saved session's name: the requested ones, unless the (edited or too short) result is not close to them. */
+export const nameMinutes = (requested: number, seconds: number): number =>
+  Math.abs(seconds - requested * 60) <= requested * 60 * TOLERANCE ? requested : Math.max(1, Math.round(seconds / 60))
+
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 
 /** The session item for an exercise at the given intensity; `factor` scales the work amount. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISE_MAP, EXERCISES } from '../data/exercises'
 import type { Equipment } from '../data/types'
-import { estimateItems, generateSession, notesAfterEdit, replacementFor, type GenOptions } from './generator'
+import { estimateItems, generateSession, nameMinutes, notesAfterEdit, replacementFor, type GenOptions } from './generator'
 
 const base: GenOptions = {
   minutes: 20, categories: ['strength', 'stretch'], focus: [], equipment: [], intensity: 'moderate', warmCool: false, seed: 1,
@@ -89,6 +89,15 @@ describe('replacementFor', () => {
     expect(r.items.some((i) => i.exerciseId === rep.exerciseId)).toBe(false)
     expect(ex(rep.exerciseId).category).toBe(ex(r.items[0].exerciseId).category)
     expect(ex(rep.exerciseId).equipment ?? []).toEqual([])
+  })
+})
+
+describe('nameMinutes', () => {
+  it('keeps the requested minutes when the result is close, otherwise names the real length', () => {
+    expect(nameMinutes(20, 20 * 60)).toBe(20)
+    expect(nameMinutes(20, 18 * 60)).toBe(20)
+    expect(nameMinutes(20, 11.6 * 60)).toBe(12) // exercises removed from the preview
+    expect(nameMinutes(5, 10)).toBe(1)
   })
 })
 

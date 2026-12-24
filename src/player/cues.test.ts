@@ -95,3 +95,55 @@ describe('sound preferences', () => {
     expect(texts()).toEqual(['Plank'])
   })
 })
+
+describe('beeps', () => {
+  const stubAudio = () => {
+    const osc = { frequency: { value: 0 }, connect: (n: unknown) => n, start: vi.fn(), stop: vi.fn() }
+    const gain = { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() }
+    const resume = vi.fn()
+    class FakeAudioContext {
+      state = 'suspended'
+      currentTime = 1
+      destination = {}
+      resume = resume
+      createOscillator = () => osc
+      createGain = () => gain
+    }
+    vi.stubGlobal('window', { AudioContext: FakeAudioContext })
+    return { osc, resume }
+  }
+
+  it('play a short tone, waking a suspended audio context, and are silent when muted', async () => {
+    const { osc, resume } = stubAudio()
+    const { beep, setMuted } = await import('./cues')
+    beep(660, 200)
+    expect(resume).toHaveBeenCalled()
+    expect(osc.frequency.value).toBe(660)
+    expect(osc.stop).toHaveBeenCalledWith(1.2)
+    setMuted(true)
+    beep()
+    expect(osc.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('do nothing without audio support', async () => {
+    vi.stubGlobal('window', {})
+    const { beep } = await import('./cues')
+    expect(() => beep()).not.toThrow()
+  })
+})
+
+it('primes speech once, silently, on the first user gesture', async () => {
+  const handlers = new Map<string, () => void>()
+  vi.stubGlobal('window', {})
+  vi.stubGlobal('document', {
+    addEventListener: (e: string, h: () => void) => handlers.set(e, h),
+    removeEventListener: (e: string) => handlers.delete(e),
+  })
+  const { installSpeechPrime } = await import('./cues')
+  installSpeechPrime()
+  const tap = handlers.get('pointerdown')!
+  tap()
+  tap()
+  expect(spoken.map((u) => u.volume)).toEqual([0])
+  expect(handlers.size).toBe(0)
+})

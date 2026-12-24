@@ -160,7 +160,7 @@ export function Sessions() {
         <Sheet title={sessionLabel(target.id, target.name)} onClose={close}>
           <button className="opt" onClick={() => go(`/session/${target.id}`)}><Icon name="edit" size={20} />{t('common.edit')}</button>
           <button className="opt" onClick={() => { const label = sessionLabel(target.id, target.name)
-            const copy = duplicateSession(target.id, `${label} ${t('sessions.copySuffix')}`)
+            const copy = duplicateSession(target.id, label)
             if (copy) showToast(t('sessions.duplicated', { name: label }), () => deleteSession(copy.id))
             close() }}><Icon name="copy" size={20} />{t('common.duplicate')}</button>
           <button className="opt danger" onClick={() => setSheet({ kind: 'delete', id: target.id })}><Icon name="trash" size={20} />{t('common.delete')}</button>

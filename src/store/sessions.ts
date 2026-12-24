@@ -161,10 +161,13 @@ export function restoreSession(session: Session, index = sessions.length) {
 
 export const sessionIndex = (id: string) => sessions.findIndex((s) => s.id === id)
 
-export function duplicateSession(id: string, name?: string): Session | undefined {
+/** Copies a session. `label` is its displayed name (starter names are translated); the "(copy)" suffix always fits within the limit. */
+export function duplicateSession(id: string, label?: string): Session | undefined {
   const src = getSession(id)
   if (!src) return
-  const copy: Session = { ...src, id: newId(), name: cleanName(name ?? `${src.name} ${t('sessions.copySuffix')}`), items: src.items.map((i) => ({ ...i, id: newId() })) }
+  const suffix = ` ${t('sessions.copySuffix')}`
+  const name = (label ?? src.name).slice(0, MAX_NAME_LENGTH - suffix.length).trimEnd() + suffix
+  const copy: Session = { ...src, id: newId(), name, items: src.items.map((i) => ({ ...i, id: newId() })) }
   commit([...sessions, copy])
   return copy
 }

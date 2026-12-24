@@ -55,12 +55,22 @@ function cleanEntry(e: unknown): HistoryEntry | undefined {
   }
 }
 
+/** The well-formed entries of `raw`, without ids that are `known` or repeated (a repeat would be deleted along with its twin). */
+function cleanEntries(raw: unknown[], known = new Set<string>()): HistoryEntry[] {
+  return raw.flatMap((e) => {
+    const entry = cleanEntry(e)
+    if (!entry || known.has(entry.id)) return []
+    known.add(entry.id)
+    return [entry]
+  })
+}
+
 function read(): HistoryEntry[] {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return []
     const data = JSON.parse(raw)
-    return data?.version === VERSION && Array.isArray(data.entries) ? data.entries.flatMap((e: unknown) => cleanEntry(e) ?? []) : []
+    return data?.version === VERSION && Array.isArray(data.entries) ? cleanEntries(data.entries) : []
   } catch {
     return []
   }
@@ -115,13 +125,7 @@ export const restoreHistory = (list: HistoryEntry[]) => commit(list)
  */
 export function importHistory(raw: unknown): number {
   if (!Array.isArray(raw)) return 0
-  const known = new Set(entries.map((e) => e.id))
-  const added = raw.flatMap((e: unknown) => {
-    const entry = cleanEntry(e)
-    if (!entry || known.has(entry.id)) return []
-    known.add(entry.id)
-    return [entry]
-  })
+  const added = cleanEntries(raw, new Set(entries.map((e) => e.id)))
   if (added.length) commit([...entries, ...added].sort((a, b) => b.completedAt - a.completedAt).slice(0, MAX_ENTRIES))
   return added.length
 }

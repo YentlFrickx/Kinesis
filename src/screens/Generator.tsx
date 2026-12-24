@@ -3,7 +3,7 @@ import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
 import { EXERCISE_MAP } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, MAX_NAME_LENGTH, type BodyArea, type Category, type SessionItem } from '../data/types'
-import { INTENSITIES, estimateItems, generateSession, notesAfterEdit, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
+import { INTENSITIES, estimateItems, generateSession, nameMinutes, notesAfterEdit, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
 import { describe, formatDuration } from '../lib/format'
 import { toggleIn } from '../lib/list'
 import { missingCategories, weeklyBalance } from '../lib/progress'
@@ -55,7 +55,7 @@ export function Generator() {
 
   const save = () => {
     const names = (focus.length ? focus.map((a) => t(`area.${a}`)) : categories.map((c) => t(`category.${c}`).toLowerCase())).join(' + ')
-    const s = createSession(t('gen.sessionName', { minutes, names }).slice(0, MAX_NAME_LENGTH), {
+    const s = createSession(t('gen.sessionName', { minutes: nameMinutes(minutes, seconds), names }).slice(0, MAX_NAME_LENGTH), {
       items: items.map((i) => ({ ...i })), defaultSetRestSec: SET_REST_SEC, defaultTransitionSec: TRANSITION_SEC,
     })
     go(`/session/${s.id}`)
