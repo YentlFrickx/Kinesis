@@ -150,6 +150,7 @@ ul, ol { padding: 0; margin: 0; }
 .player { display: flex; flex-direction: column; min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .player.done { justify-content: center; align-items: center; text-align: center; gap: 10px; }
 .player.done .btn { width: 100%; max-width: 360px; }
+.player.done .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } /* no tab bar here */
 .player.done .done-mark { width: 84px; height: 84px; border-radius: 50%; background: var(--soft); color: var(--accent); display: grid; place-items: center; }
 .player-top { display: flex; justify-content: space-between; align-items: center; }
 .segs { display: flex; gap: 6px; margin: 4px 0 16px; padding: 0; list-style: none; }

@@ -75,6 +75,15 @@ describe('history store', () => {
     expect(e.items).toEqual([{ exerciseId: 'plank', value: 600, sets: 1 }, { exerciseId: 'plank', value: 1, sets: 10 }])
   })
 
+  it('keeps one entry per id, on load and on import', async () => {
+    const entry = (id: string, sessionName: string, completedAt: number) => ({ id, sessionId: 's', sessionName, completedAt, durationSec: 1 })
+    const { h } = await load({ 'rw.history.v1': JSON.stringify({ version: 1, entries: [entry('a', 'A', 5), entry('a', 'twin', 4)] }) })
+    expect(h.getHistory().map((e) => e.sessionName)).toEqual(['A'])
+    expect(h.importHistory([entry('a', 'again', 9), entry('b', 'B', 7), entry('b', 'twin', 6), null])).toBe(1)
+    expect(h.getHistory().map((e) => e.sessionName)).toEqual(['B', 'A'])
+    expect(h.importHistory('nope')).toBe(0)
+  })
+
   it('ignores corrupt storage', async () => {
     expect((await load({ 'rw.history.v1': 'zzz' })).h.getHistory()).toEqual([])
   })

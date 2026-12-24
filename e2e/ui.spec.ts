@@ -98,3 +98,47 @@ test('a run that ends while the phone is locked only logs the time it took', asy
   await page.goto('/#/history')
   await expect(page.getByText('1 session completed · 1 min total')).toBeVisible()
 })
+
+test('pages open at the top, not where the previous one was scrolled to', async ({ page }) => {
+  await page.goto('/#/library')
+  await expect(page.locator('.ex-card').first()).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('the exercise picker opens at the top and returns to the Add button', async ({ page }) => {
+  await page.goto('/#/session/starter-runner-strength')
+  const add = page.getByRole('button', { name: '+ Add exercises' })
+  await add.click() // at the bottom of a long list
+  await expect(page.getByRole('heading', { name: 'Add exercises' })).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(add).toBeFocused()
+  await expect(add).toBeInViewport()
+})
+
+test('copying from the finish screen says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } })
+    localStorage.setItem('rw.seeded.v1', '1')
+    localStorage.setItem('rw.sessions.v1', JSON.stringify({ version: 1, sessions: [
+      { id: 'hold', name: 'Hold', defaultSetRestSec: 0, defaultTransitionSec: 0, items: [{ exerciseId: 'forearm-plank', value: 60, sets: 1 }] },
+    ] }))
+  })
+  await page.goto('/#/play/hold')
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Copy for Strava' }).click()
+  await expect(page.getByText('Copied. Paste it into your Strava workout.')).toBeInViewport()
+})
+
+test('a generated session that was cut down is named after its real length', async ({ page }) => {
+  await page.goto('/#/generate')
+  await expect(page.getByRole('heading', { name: /^Preview · ~(1[89]|2[0-2]) min/ })).toBeVisible() // 20 min requested
+  const remove = page.locator('.item').getByRole('button', { name: 'Remove' })
+  while (await remove.count() > 1) await remove.last().click()
+  await page.getByRole('button', { name: 'Save session' }).click()
+  await expect(page.getByLabel('Session name')).toHaveValue(/^\d min /) // one exercise: single digits, not "20 min"
+})

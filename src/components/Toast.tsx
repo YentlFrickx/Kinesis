@@ -1,7 +1,7 @@
 import { useT } from '../i18n'
 import { dismissToast, useToast } from '../store/toast'
 
-/** Transient message with an optional Undo action; mounted once in App. */
+/** Transient message with an optional Undo action; mounted in App, and on the player's finish screen (which has no app shell). */
 export function Toast() {
   const t = useT()
   const toast = useToast()

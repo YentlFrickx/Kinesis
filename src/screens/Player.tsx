@@ -14,6 +14,7 @@ import { usePrefersReducedMotion } from '../lib/reducedMotion'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
 import { Sheet } from '../components/Sheet'
+import { Toast } from '../components/Toast'
 import { youllNeed } from '../store/equipment'
 import { comebackDays, sessionCategories, type MilestoneId } from '../lib/progress'
 import { getHistory, recordCompletion } from '../store/history'
@@ -270,6 +271,8 @@ export function Player({ id }: { id: string }) {
           showToast(t((await copyText(text)) ? 'share.copied' : 'share.failed'))
         }}><Icon name="copy" size={18} />{t('share.copy')}</button>
         <button className="btn wide" onClick={() => { recorded.current = false; activeMs.current = 0; setReward(null); setState(goTo(steps, 0, autoReps)); setPaused(false) }}>{t('player.again')}</button>
+        {/* The player renders without the app shell and its toast, so the copy result was never shown here. */}
+        <Toast />
       </div>
     )
   }

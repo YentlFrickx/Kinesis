@@ -12,4 +12,11 @@ export function useRoute(): string {
   return route
 }
 
-export const go = (path: string) => { location.hash = path }
+/**
+ * Opens `path` at the top. Hash routing keeps the scroll position, so a page used to open as far down as the previous
+ * one was scrolled. (The browser's own Back/Forward does not come through here.)
+ */
+export const go = (path: string) => {
+  location.hash = path
+  window.scrollTo(0, 0)
+}

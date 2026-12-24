@@ -19,6 +19,7 @@ describe('run store', () => {
   it('startSession drops the saved run and opens the player', async () => {
     const r = await load()
     vi.stubGlobal('location', { hash: '' })
+    vi.stubGlobal('window', { scrollTo: vi.fn() })
     r.saveRun(base(r.sessionSignature(session)))
     r.startSession('s1')
     expect(r.getSavedRun()).toBeUndefined()

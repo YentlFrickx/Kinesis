@@ -39,6 +39,20 @@ export function Editor({ id }: { id: string }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [dragging, setDragging] = useState<number | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
+  const pickerHeading = useRef<HTMLHeadingElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+
+  // The picker replaces the editor in place: open it at the top (not as far down as the Add button was), and come back
+  // to that button, next to what was just added. Either way focus moves along instead of getting lost.
+  const wasPicking = useRef(false)
+  useEffect(() => {
+    if (picking === wasPicking.current) return
+    wasPicking.current = picking
+    if (picking) window.scrollTo(0, 0)
+    else addButton.current?.scrollIntoView({ block: 'center' })
+    const target = picking ? pickerHeading.current : addButton.current
+    target?.focus({ preventScroll: true })
+  }, [picking])
 
   // Leaving with the browser's Back button removes the name field without a blur event.
   useEffect(() => () => fillBlankName(id), [id])
@@ -125,7 +139,7 @@ export function Editor({ id }: { id: string }) {
     return (
       <div>
         <div className="head-row">
-          <h1>{t('editor.addExercises')}</h1>
+          <h1 ref={pickerHeading} tabIndex={-1}>{t('editor.addExercises')}</h1>
           <button className="btn primary" onClick={() => setPicking(false)}>{t('common.done')}</button>
         </div>
         <ExerciseBrowser onAdd={add} addedCount={countOf} inSession={new Set(session.items.map((i) => i.exerciseId))} />
@@ -226,7 +240,7 @@ export function Editor({ id }: { id: string }) {
         })}
       </ol>
 
-      <button className="btn wide" onClick={() => setPicking(true)}>{t('editor.addButton')}</button>
+      <button className="btn wide" ref={addButton} onClick={() => setPicking(true)}>{t('editor.addButton')}</button>
 
       <div className="bar">
         <span className="meta">{t('dur.approx', { duration: formatDuration(estimateSeconds(steps)) })}</span>
