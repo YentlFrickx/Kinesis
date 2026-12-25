@@ -256,3 +256,32 @@ describe('session names', () => {
     expect(s.duplicateSession(a.id, 'Shown name')!.name).toBe('Shown name (copy)')
   })
 })
+
+describe('importing the same backup again', () => {
+  const names = (s: { exportJson: () => string }) => JSON.parse(s.exportJson()).sessions.map((x: { name: string }) => x.name)
+
+  it('adds a session that was edited here as a copy only once', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const a = s.createSession('A')
+    const backup = s.exportJson()
+    s.updateSession(a.id, (x) => ({ ...x, name: 'A edited' }))
+    expect(s.importJson(backup).sessions).toBe(1)
+    expect(s.importJson(backup).sessions).toBe(0)
+    expect(names(s)).toEqual(['A edited', 'A'])
+  })
+
+  it('recognises a session whose name was typed with a trailing space', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const a = s.createSession('A')
+    s.updateSession(a.id, (x) => ({ ...x, name: 'A ' }))
+    expect(s.importJson(s.exportJson()).sessions).toBe(0)
+  })
+
+  it('replaces an id that cannot be used in a link', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    s.importJson(JSON.stringify({ sessions: [{ id: 'a/b c', name: 'Odd', items: [] }, { id: 'fine-1', name: 'Fine', items: [] }] }))
+    const ids = JSON.parse(s.exportJson()).sessions.map((x: { id: string }) => x.id)
+    expect(ids[0]).toMatch(/^[\w-]+$/)
+    expect(ids[1]).toBe('fine-1')
+  })
+})

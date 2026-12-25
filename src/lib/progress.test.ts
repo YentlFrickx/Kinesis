@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryEntry } from '../store/history'
-import { missingCategories, comebackDays, earnedMilestones, heatmap, sessionsThisWeek, startOfWeek, weekDays, weeklyBalance } from './progress'
+import { missingCategories, comebackDays, earnedMilestones, heatmap, sessionCategories, sessionsThisWeek, startOfWeek, weekDays, weeklyBalance } from './progress'
 
 // Wed 2026-11-18 12:00 local
 const NOW = new Date(2026, 10, 18, 12).getTime()
@@ -82,6 +82,15 @@ describe('comebackDays', () => {
     expect(comebackDays(at(2026, 3, 24).completedAt, new Date(2026, 2, 30, 9).getTime())).toBe(0)
     expect(comebackDays(at(2026, 10, 19).completedAt, new Date(2026, 9, 26, 9).getTime())).toBe(7)
     expect(comebackDays(at(2026, 10, 20).completedAt, new Date(2026, 9, 26, 9).getTime())).toBe(0)
+  })
+})
+
+describe('sessionCategories', () => {
+  it('counts exercises per category, ignoring unknown ones', () => {
+    const items = ['a', 'b', 'c', 'gone'].map((exerciseId) => ({ exerciseId, value: 1, sets: 1 }))
+    const session = { id: 's', name: 's', items, defaultSetRestSec: 0, defaultTransitionSec: 0 }
+    const category = { a: 'strength', b: 'stretch', c: 'strength' } as const
+    expect(sessionCategories(session, (id) => category[id as keyof typeof category])).toEqual({ strength: 2, stretch: 1 })
   })
 })
 

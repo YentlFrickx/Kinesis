@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describe as amount, formatClock, formatDuration, isoDate } from './format'
+import { describe as amount, formatClock, formatDate, formatDuration, formatTime, formatTotal, isoDate, weekdayLetters } from './format'
 
 describe('formatDuration', () => {
   it('formats seconds, minutes and both', () => {
@@ -12,6 +12,24 @@ describe('formatDuration', () => {
     expect(formatDuration(59.6)).toBe('1 min')
     expect(formatDuration(119.6)).toBe('2 min')
     expect(formatDuration(0.4)).toBe('0s')
+  })
+})
+
+describe('formatTotal', () => {
+  it('switches to hours from an hour up', () => {
+    expect(formatTotal(125)).toBe('2 min 5s')
+    expect(formatTotal(3599)).toBe('1 h') // never "60 min"
+    expect(formatTotal(7200)).toBe('2 h')
+    expect(formatTotal(43_512)).toBe('12 h 5 min')
+  })
+})
+
+describe('dates', () => {
+  it('follow the current language', () => {
+    const time = new Date(2026, 0, 5, 9, 7).getTime()
+    expect(formatDate(time, { weekday: 'long', month: 'long' })).toContain('January')
+    expect(formatTime(time, { hour: '2-digit', minute: '2-digit' })).toContain('07')
+    expect(weekdayLetters()).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
   })
 })
 

@@ -116,16 +116,26 @@ export function recordCompletion(sessionId: string, sessionName: string, duratio
 export const deleteEntry = (id: string) => commit(entries.filter((e) => e.id !== id))
 export const clearHistory = () => commit([])
 
-/** Replaces the whole history (used by undo). */
-export const restoreHistory = (list: HistoryEntry[]) => commit(list)
+const newestFirst = (list: HistoryEntry[]) => [...list].sort((a, b) => b.completedAt - a.completedAt).slice(0, MAX_ENTRIES)
+
+/** Puts the entries of an earlier snapshot back (used by undo), keeping any that were added since it was taken. */
+export function restoreHistory(snapshot: HistoryEntry[]) {
+  const known = new Set(snapshot.map((e) => e.id))
+  commit(newestFirst([...snapshot, ...entries.filter((e) => !known.has(e.id))]))
+}
 
 /**
  * Merges entries from a backup file into the history (newest first, capped). Malformed entries and entries that are
- * already present (same id, e.g. when the same backup is imported twice) are skipped. Returns how many were added.
+ * already present (same id, e.g. when the same backup is imported twice) are skipped. Returns how many were added, not
+ * counting ones too old to fit under the cap.
  */
 export function importHistory(raw: unknown): number {
   if (!Array.isArray(raw)) return 0
   const added = cleanEntries(raw, new Set(entries.map((e) => e.id)))
-  if (added.length) commit([...entries, ...added].sort((a, b) => b.completedAt - a.completedAt).slice(0, MAX_ENTRIES))
-  return added.length
+  if (!added.length) return 0
+  const next = newestFirst([...entries, ...added])
+  const kept = new Set(next)
+  const count = added.filter((e) => kept.has(e)).length
+  if (count) commit(next)
+  return count
 }

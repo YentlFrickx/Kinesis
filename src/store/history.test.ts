@@ -84,6 +84,27 @@ describe('history store', () => {
     expect(h.importHistory('nope')).toBe(0)
   })
 
+  it('does not count imported entries that are too old to fit under the cap', async () => {
+    const entry = (id: string, completedAt: number) => ({ id, sessionId: 's', sessionName: id, completedAt, durationSec: 1 })
+    const full = Array.from({ length: 499 }, (_, i) => entry(`n${i}`, 10_000 - i))
+    const { h } = await load({ 'rw.history.v1': JSON.stringify({ version: 1, entries: full }) })
+    expect(h.importHistory([entry('old', 2), entry('older', 1)])).toBe(1)
+    expect(h.getHistory().at(-1)!.id).toBe('old')
+    expect(h.importHistory([entry('older', 1)])).toBe(0)
+    expect(h.getHistory()).toHaveLength(500)
+  })
+
+  it('undo puts entries back without losing ones added since', async () => {
+    const { h } = await load()
+    const entry = (id: string, completedAt: number) => ({ id, sessionId: 's', sessionName: id, completedAt, durationSec: 1 })
+    h.importHistory([entry('a', 1), entry('b', 3)])
+    const snapshot = h.getHistory()
+    h.clearHistory()
+    h.importHistory([entry('new', 2)])
+    h.restoreHistory(snapshot)
+    expect(h.getHistory().map((e) => e.id)).toEqual(['b', 'new', 'a'])
+  })
+
   it('ignores corrupt storage', async () => {
     expect((await load({ 'rw.history.v1': 'zzz' })).h.getHistory()).toEqual([])
   })

@@ -64,6 +64,23 @@ describe('coaching content', () => {
   })
 })
 
+describe('easier and harder', () => {
+  it('never lead back to the same exercise (A harder than B and B harder than A)', () => {
+    const harder = new Map<string, string[]>(EXERCISES.map((e) => [e.id, []]))
+    for (const e of EXERCISES) {
+      if (e.harder) harder.get(e.id)!.push(e.harder)
+      if (e.easier) harder.get(e.easier)!.push(e.id)
+    }
+    const loops: string[] = []
+    const walk = (id: string, path: string[]) => {
+      if (path.includes(id)) { if (path[0] === id) loops.push([...path, id].join(' < ')); return }
+      for (const next of harder.get(id)!) walk(next, [...path, id])
+    }
+    for (const e of EXERCISES) walk(e.id, [])
+    expect(loops).toEqual([])
+  })
+})
+
 describe('gear options', () => {
   it('and coaching are only keyed by exercises in the library', () => {
     // Both are merged in by id, so a key left behind after a rename would silently do nothing.

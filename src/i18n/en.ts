@@ -24,6 +24,8 @@ export const en = {
   'unit.seconds': '{n}s',
   'unit.minutes': '{n} min',
   'unit.minutesSeconds': '{m} min {s}s',
+  'unit.hours': '{h} h',
+  'unit.hoursMinutes': '{h} h {m} min',
   'unit.perSide': '/ side',
   'unit.sets': '{n} ×',
 

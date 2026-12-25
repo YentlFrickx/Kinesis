@@ -3,7 +3,7 @@ import { Figure } from '../animation/Figure'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { formatClock } from '../lib/format'
 import { go } from '../lib/router'
-import { announce } from '../player/announce'
+import { announce, announcesTimeLeft } from '../player/announce'
 import { beep, canSpeak, getAutoReps, isMuted, setAutoReps, setMuted, speak, stopSpeaking, vibrate } from '../player/cues'
 import { getSpeechSettings } from '../player/speechSettings'
 import { useVoices } from '../player/useVoices'
@@ -206,8 +206,8 @@ export function Player({ id }: { id: string }) {
   }, [state.index, state.finished])
   const secLeft = Number.isFinite(state.remainingMs) ? Math.ceil(state.remainingMs / 1000) : null
   useEffect(() => {
-    if (state.finished || paused || secLeft === null) return
-    if (secLeft === 10 || secLeft === 3) setAnnouncement(t('player.secondsLeft', { n: secLeft }))
+    if (state.finished || paused || secLeft === null || !step) return
+    if (announcesTimeLeft(step, secLeft, autoReps)) setAnnouncement(t('player.secondsLeft', { n: secLeft }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secLeft, state.finished, paused])
 

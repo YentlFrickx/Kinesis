@@ -17,7 +17,7 @@ export const COACHING: Record<string, Coaching> = {
   'side-plank': { cues: ['Feel it in your side abs and hip.', 'Stack your hips and push the floor away.'], commonMistakes: ['Hips dropping toward the floor.'] },
   'clamshell': { cues: ['Feel it in the side of your glute.', 'Keep your feet together and your pelvis still.'], commonMistakes: ['Rolling the hips backward as the knee lifts.'], harder: 'banded-clamshell' },
   'side-leg-raise': { cues: ['Feel it in the side of your hip.', 'Lead with the heel, toes slightly down.'], commonMistakes: ['Swinging the leg with momentum.', 'Rolling the hips backward.'] },
-  'single-leg-rdl': { cues: ['Feel it in the hamstring of the standing leg.', 'Hinge at the hips with a flat back.'], commonMistakes: ['Rounding the back.', 'Opening the hips toward the ceiling.'], easier: 'good-morning', harder: 'dumbbell-rdl' },
+  'single-leg-rdl': { cues: ['Feel it in the hamstring of the standing leg.', 'Hinge at the hips with a flat back.'], commonMistakes: ['Rounding the back.', 'Opening the hips toward the ceiling.'], easier: 'good-morning' },
   'dead-bug': { cues: ['Feel it in your deep abs.', 'Press your lower back gently into the floor.'], commonMistakes: ['Lower back arching off the floor.'], harder: 'hollow-hold' },
   'hip-flexor-stretch': { cues: ['Feel it in the front of the back hip.', 'Tuck your tailbone under.'], commonMistakes: ['Arching the lower back instead of tucking.'], harder: 'couch-stretch' },
   'quad-stretch': { cues: ['Feel it in the front of your thigh.', 'Keep your knees close together.'], commonMistakes: ['Leaning forward or arching the back.'] },
