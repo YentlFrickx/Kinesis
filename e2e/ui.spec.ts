@@ -142,3 +142,18 @@ test('a generated session that was cut down is named after its real length', asy
   await page.getByRole('button', { name: 'Save session' }).click()
   await expect(page.getByLabel('Session name')).toHaveValue(/^\d min /) // one exercise: single digits, not "20 min"
 })
+
+test('screen readers hear what is next, also when the rest is exactly 10 seconds', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(() => {
+    localStorage.setItem('rw.seeded.v1', '1')
+    localStorage.setItem('rw.sessions.v1', JSON.stringify({ version: 1, sessions: [
+      { id: 'hold', name: 'Hold', defaultSetRestSec: 0, defaultTransitionSec: 10, items: [{ exerciseId: 'forearm-plank', value: 60, sets: 1 }] },
+    ] }))
+  })
+  await page.goto('/#/play/hold')
+  const live = page.locator('.player [role="status"][aria-live="polite"]')
+  await expect(live).toHaveText('Up next: Plank')
+  await page.clock.runFor(7500)
+  await expect(live).toHaveText('3 seconds left')
+})

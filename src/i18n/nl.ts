@@ -23,6 +23,8 @@ export const nl: Partial<Record<MessageKey, string>> = {
   'unit.seconds': '{n} s',
   'unit.minutes': '{n} min',
   'unit.minutesSeconds': '{m} min {s} s',
+  'unit.hours': '{h} u',
+  'unit.hoursMinutes': '{h} u {m} min',
   'unit.perSide': '/ kant',
   'unit.sets': '{n} ×',
 

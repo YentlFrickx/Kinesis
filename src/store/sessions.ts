@@ -175,16 +175,17 @@ export function duplicateSession(id: string, label?: string): Session | undefine
 /** Backup file: sessions plus favourites and history, so moving to another device or domain keeps everything. */
 export const exportJson = () => JSON.stringify({ version: VERSION, sessions, favorites: getFavorites(), history: getHistory() }, null, 2)
 
-/** What a session contains (name, rests, items without their ids), to recognise one that is already in the list. */
+/** What a session contains (cleaned name, rests, items without their ids), to recognise one that is already in the list. */
 const content = (s: Session) =>
-  JSON.stringify([s.name, s.defaultSetRestSec, s.defaultTransitionSec, s.items.flatMap((i) => cleanItem(i, '') ?? []).map(({ id: _id, ...rest }) => rest)])
+  JSON.stringify([cleanName(s.name), s.defaultSetRestSec, s.defaultTransitionSec, s.items.flatMap((i) => cleanItem(i, '') ?? []).map(({ id: _id, ...rest }) => rest)])
 
 /**
  * Imports a backup from JSON text. Returns how many sessions and history entries were added, or throws on invalid input.
  * A session keeps its id when that id is free, so the history entries from the same backup still point at it (the
  * sessions list suggests what was done longest ago, and History copies older entries from their session). A session that
  * is already here unchanged (same id and content, e.g. the same backup imported twice) is skipped; one whose id is taken
- * by a different session is added as a copy with a new id.
+ * by a different session is added as a copy with a new id, unless an earlier import already added that copy.
+ * Ids go into the URL (`#/session/:id`), so one with other characters (hand-edited file) is replaced: it could never be opened.
  */
 export function importJson(text: string): { sessions: number; history: number } {
   const data = JSON.parse(text)
@@ -193,7 +194,7 @@ export function importJson(text: string): { sessions: number; history: number } 
   const added: Session[] = []
   for (const raw of data.sessions) {
     if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.items)) continue
-    const id = typeof raw.id === 'string' && raw.id ? raw.id : undefined
+    const id = typeof raw.id === 'string' && /^[\w-]+$/.test(raw.id) ? raw.id : undefined
     const session: Session = {
       id: '',
       name: cleanName(raw.name),
@@ -202,7 +203,10 @@ export function importJson(text: string): { sessions: number; history: number } 
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
     }
     const existing = id === undefined ? undefined : byId.get(id)
-    if (existing && content(existing) === content(session)) continue
+    if (existing) {
+      const wanted = content(session)
+      if ([...byId.values()].some((s) => content(s) === wanted)) continue
+    }
     session.id = id !== undefined && !existing ? id : newId()
     byId.set(session.id, session)
     added.push(session)

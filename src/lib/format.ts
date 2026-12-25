@@ -8,6 +8,12 @@ export function formatDuration(totalSec: number): string {
   return m === 0 ? t('unit.seconds', { n: s }) : s === 0 ? t('unit.minutes', { n: m }) : t('unit.minutesSeconds', { m, s })
 }
 
+/** A total over many sessions: hours and minutes from an hour up ("12 h 5 min" rather than "725 min 12s"). */
+export function formatTotal(totalSec: number): string {
+  const min = Math.round(totalSec / 60)
+  return min < 60 ? formatDuration(totalSec) : min % 60 === 0 ? t('unit.hours', { h: min / 60 }) : t('unit.hoursMinutes', { h: Math.floor(min / 60), m: min % 60 })
+}
+
 export function formatClock(sec: number): string {
   const tt = Math.ceil(sec)
   return `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`

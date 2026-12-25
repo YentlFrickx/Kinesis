@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { Balance } from '../components/Balance'
 import { GoalRing } from '../components/GoalRing'
 import { Heatmap } from '../components/Heatmap'
-import { formatDate, formatDuration, formatTime } from '../lib/format'
+import { formatDate, formatDuration, formatTime, formatTotal } from '../lib/format'
 import { sessionLabel, useLocalize, useT } from '../i18n'
 import { MILESTONES } from '../lib/progress'
 import { useToday } from '../lib/today'
@@ -79,7 +79,7 @@ export function History() {
       ) : (
         <>
           <p className="meta">
-            {t('history.total', { count: entries.length, duration: formatDuration(totalSec) })}
+            {t('history.total', { count: entries.length, duration: formatTotal(totalSec) })}
           </p>
           {groups.map((g) => (
             <section key={g.key}>
