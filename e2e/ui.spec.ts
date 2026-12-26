@@ -157,3 +157,58 @@ test('screen readers hear what is next, also when the rest is exactly 10 seconds
   await page.clock.runFor(7500)
   await expect(live).toHaveText('3 seconds left')
 })
+
+const seed = (sessions: unknown[]) => `if (!localStorage.getItem('rw.seeded.v1')) {
+  localStorage.setItem('rw.seeded.v1', '1')
+  localStorage.setItem('rw.sessions.v1', ${JSON.stringify(JSON.stringify({ version: 1, sessions }))})
+}`
+const hold = { id: 'hold', name: 'Hold', defaultSetRestSec: 0, defaultTransitionSec: 0, items: [{ id: 'i', exerciseId: 'forearm-plank', value: 60, sets: 1 }] }
+
+test('two open tabs keep each other\'s changes, and a run in progress is left alone', async ({ context }) => {
+  await context.addInitScript(seed([hold]))
+  const [a, b] = [await context.newPage(), await context.newPage()]
+  await a.goto('/')
+  await b.goto('/#/play/hold')
+  await expect(b.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+
+  await a.getByRole('button', { name: 'More for Hold' }).click()
+  await a.getByRole('button', { name: 'Delete', exact: true }).click()
+  await a.getByRole('button', { name: 'Delete session' }).click()
+  await b.getByRole('button', { name: 'Skip' }).click()
+  await expect(b.getByRole('heading', { name: 'Session complete' })).toBeFocused() // focus moves along to the finish screen
+
+  await a.getByRole('button', { name: 'History', exact: true }).click()
+  await expect(a.getByText('1 session completed')).toBeVisible()
+  await b.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(b.getByRole('button', { name: 'More for Hold' })).toHaveCount(0)
+})
+
+test('the tab title follows a rename in the editor', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/session/hold')
+  await expect(page).toHaveTitle('Hold · Kinesis')
+  await page.getByLabel('Session name').fill('Long hold')
+  await expect(page).toHaveTitle('Long hold · Kinesis')
+})
+
+test('dragging a short row over a taller one does not make them trade places back and forth', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'mouse drag')
+  await page.addInitScript(seed([{ ...hold, items: [hold.items[0], { id: 'j', exerciseId: 'push-up', value: 10, sets: 1 }] }]))
+  await page.goto('/#/session/hold')
+  const rows = page.locator('.items > li')
+  const names = page.locator('.items .item-toggle strong') // not the whole row: the tips mention other exercises
+  await rows.first().locator('.item-toggle').click() // collapse the first: the second is now much taller
+  const grip = (await rows.first().locator('.grip').boundingBox())!
+  const tall = (await rows.nth(1).boundingBox())!
+  const x = grip.x + grip.width / 2
+  await page.mouse.move(x, grip.y + grip.height / 2)
+  await page.mouse.down()
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(x, tall.y + 5 + i)
+    await expect(names).toHaveText(['Plank', 'Push-up'])
+  }
+  await page.mouse.move(x, tall.y + tall.height - 5)
+  await expect(names).toHaveText(['Push-up', 'Plank'])
+  await page.mouse.up()
+  await expect(names).toHaveText(['Push-up', 'Plank'])
+})

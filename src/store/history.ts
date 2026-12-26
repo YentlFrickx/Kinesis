@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { CATEGORIES, EQUIPMENT, LIMITS, MAX_NOTE_LENGTH, type Category, type Equipment } from '../data/types'
 import type { WorkoutItem } from '../lib/workoutText'
+import { onExternalChange } from './externalChange'
 
 export interface HistoryEntry {
   id: string
@@ -93,6 +94,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+onExternalChange(KEY, () => { entries = read(); listeners.forEach((l) => l()) })
 
 export const getHistory = () => entries
 

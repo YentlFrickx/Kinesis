@@ -26,7 +26,8 @@ let ctx: AudioContext | null = null
 function audio(): AudioContext | null {
   try {
     ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
-    if (ctx.state === 'suspended') void ctx.resume()
+    // Not only 'suspended': iOS reports 'interrupted' after a call or a locked screen, and stayed silent from then on.
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {}) // refused without a user gesture
     return ctx
   } catch {
     return null

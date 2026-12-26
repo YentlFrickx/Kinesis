@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Session } from '../data/types'
 import { go } from '../lib/router'
+import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.run.v1'
 const VERSION = 1
@@ -67,6 +68,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+onExternalChange(KEY, () => { saved = read(); listeners.forEach((l) => l()) })
 
 export const getSavedRun = () => saved
 export const useSavedRun = () => useSyncExternalStore(subscribe, () => saved)

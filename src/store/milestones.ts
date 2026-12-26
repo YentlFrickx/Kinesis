@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { MILESTONES, earnedMilestones, type MilestoneId } from '../lib/progress'
 import { getGoal } from './goal'
 import { getHistory } from './history'
+import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.milestones.v1'
 
@@ -26,6 +27,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+onExternalChange(KEY, () => { unlocked = read(); listeners.forEach((l) => l()) })
 
 export const useUnlocked = () => useSyncExternalStore(subscribe, () => unlocked)
 

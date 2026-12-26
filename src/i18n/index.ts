@@ -3,6 +3,7 @@ import type { Exercise } from '../data/types'
 import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, detectLocale, matchLocale, starterName, translate, type Locale, type Params, type TranslationKey } from './core'
 import type { MessageKey } from './en'
 import { COACHING_TEXT, EXERCISE_TEXT } from './exerciseText'
+import { onExternalChange } from '../store/externalChange'
 
 export { LOCALES, LOCALE_INFO, type Locale, type MessageKey, type TranslationKey }
 
@@ -29,6 +30,7 @@ function applyLang() {
 
 /** Call once at startup so <html lang> matches before first paint. */
 export const initLocale = applyLang
+onExternalChange(KEY, () => { locale = read(); applyLang(); listeners.forEach((l) => l()) })
 export const getLocale = () => locale
 export const useLocale = () => useSyncExternalStore(subscribe, () => locale)
 

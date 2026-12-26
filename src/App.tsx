@@ -9,6 +9,7 @@ import { History } from './screens/History'
 import { Player } from './screens/Player'
 import { Sessions } from './screens/Sessions'
 import { Toast } from './components/Toast'
+import { useSessions } from './store/sessions'
 import './App.css'
 
 const TABS: { key: string; path: string; label: MessageKey; icon: IconName }[] = [
@@ -21,14 +22,15 @@ export default function App() {
   const route = useRoute()
   const t = useT()
   const locale = useLocale()
+  const sessions = useSessions()
   const [, section, id] = route.split('/')
 
-  // Hash routing never reloads the page: keep the title in sync with the heading (also after a language switch)…
+  // Hash routing never reloads the page: keep the title in sync with the heading (also after a language switch or renaming the session)…
   useEffect(() => {
     // The player's heading changes with every step, so it names itself with `data-title` instead.
     const title = document.querySelector<HTMLElement>('main [data-title]')?.dataset.title ?? document.querySelector('main h1')?.textContent
     document.title = title ? `${title} · Kinesis` : 'Kinesis'
-  }, [route, locale])
+  }, [route, locale, sessions])
   // …and move focus to the heading when the user navigates (not on the initial load/refresh).
   const first = useRef(true)
   useEffect(() => {

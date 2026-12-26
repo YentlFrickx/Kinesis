@@ -60,7 +60,8 @@ export function Player({ id }: { id: string }) {
   const locale = useLocale()
   const { status: voiceStatus } = useVoices(locale)
   const interrupt = useRef(false) // set when the user navigates, so the new cue cuts off a stale one
-  const session = getSession(id)
+  // Taken once: an edit in another tab must not change the steps (and what is recorded) under a run in progress.
+  const [session] = useState(() => getSession(id))
   const steps = useMemo(() => (session ? buildSteps(session, (i) => EXERCISE_MAP.get(i)) : []), [session])
   const [autoReps, setAutoRepsState] = useState(getAutoReps)
   // First step index and step count per session item, for the progress segments (the render runs ~10×/s).
@@ -135,6 +136,11 @@ export function Player({ id }: { id: string }) {
   }, [paused, state.finished, steps, autoReps])
 
   const step = steps[state.index]
+
+  // The finish screen replaces the button that was just used: move focus to its heading, so keyboard and screen-reader
+  // users are not dropped at the top of the document and "Session complete" is read out.
+  const doneHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (state.finished) doneHeading.current?.focus({ preventScroll: true }) }, [state.finished])
 
   // Announce each new step
   useEffect(() => {
@@ -239,7 +245,7 @@ export function Player({ id }: { id: string }) {
     setMuted(!muted)
     setMutedState(!muted)
   }, [muted])
-  // The session cannot change while the player is open, so this is computed once rather than on every tick.
+  // Memoised: the render runs ~10×/s.
   const need = useMemo(() => (session ? youllNeed(session, t) : null), [session, t])
 
   if (!session || steps.length === 0) {
@@ -255,7 +261,7 @@ export function Player({ id }: { id: string }) {
     return (
       <div className="player done" data-title={sessionLabel(session.id, session.name)}>
         <div className="done-mark" aria-hidden="true"><Icon name="check" size={44} /></div>
-        <h1>{t('player.complete')}</h1>
+        <h1 ref={doneHeading} tabIndex={-1}>{t('player.complete')}</h1>
         <p className="meta">{sessionLabel(session.id, session.name)}</p>
         {reward && (reward.comeback > 0 || reward.milestones.length > 0) && (
           <div className="reward" role="status">

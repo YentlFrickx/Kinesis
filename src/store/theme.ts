@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.theme.v1'
 export type Theme = 'system' | 'light' | 'dark'
@@ -36,6 +37,7 @@ function apply() {
 
 /** Call once at startup so the saved choice is applied before first paint. */
 export const initTheme = apply
+onExternalChange(KEY, () => { theme = read(); apply(); listeners.forEach((l) => l()) })
 export const useTheme = () => useSyncExternalStore(subscribe, () => theme)
 export const THEME_OPTIONS = THEMES
 
