@@ -6,6 +6,7 @@ import { sessionLabel, useLocalize, useT } from '../i18n'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
+import { dropIndex } from '../lib/dropIndex'
 import { go } from '../lib/router'
 import { stepValue } from '../lib/stepper'
 import { buildSteps, estimateSeconds } from '../player/engine'
@@ -102,11 +103,10 @@ export function Editor({ id }: { id: string }) {
   }
   const onGripMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (dragging === null || !listRef.current) return
-    const rows = Array.from(listRef.current.children) as HTMLElement[]
-    const over = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return e.clientY >= b.top && e.clientY <= b.bottom })
-    if (over !== -1 && over !== dragging) {
-      moveTo(dragging, over)
-      setDragging(over)
+    const to = dropIndex(Array.from(listRef.current.children, (r) => r.getBoundingClientRect()), dragging, e.clientY)
+    if (to !== dragging) {
+      moveTo(dragging, to)
+      setDragging(to)
     }
   }
   const endDrag = () => setDragging(null)

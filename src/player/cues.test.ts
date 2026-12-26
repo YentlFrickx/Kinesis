@@ -97,12 +97,12 @@ describe('sound preferences', () => {
 })
 
 describe('beeps', () => {
-  const stubAudio = () => {
+  const stubAudio = (state = 'suspended') => {
     const osc = { frequency: { value: 0 }, connect: (n: unknown) => n, start: vi.fn(), stop: vi.fn() }
     const gain = { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() }
-    const resume = vi.fn()
+    const resume = vi.fn(() => Promise.reject(new Error('needs a user gesture')))
     class FakeAudioContext {
-      state = 'suspended'
+      state = state
       currentTime = 1
       destination = {}
       resume = resume
@@ -123,6 +123,13 @@ describe('beeps', () => {
     setMuted(true)
     beep()
     expect(osc.start).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['interrupted', 1], ['running', 0]])('resume an audio context that is %s: %i time(s)', async (state, times) => {
+    const { resume } = stubAudio(state) // iOS: "interrupted" after a phone call or a locked screen
+    const { beep } = await import('./cues')
+    beep()
+    expect(resume).toHaveBeenCalledTimes(times)
   })
 
   it('do nothing without audio support', async () => {

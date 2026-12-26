@@ -277,6 +277,14 @@ describe('importing the same backup again', () => {
     expect(s.importJson(s.exportJson()).sessions).toBe(0)
   })
 
+  it('recognises sessions without a usable id by their content', async () => {
+    const { s } = await load({ 'rw.seeded.v1': '1' })
+    const file = JSON.stringify({ sessions: [{ name: 'No id', items: [] }, { id: 'a/b', name: 'Bad id', items: [] }] })
+    expect(s.importJson(file).sessions).toBe(2)
+    expect(s.importJson(file).sessions).toBe(0)
+    expect(names(s)).toEqual(['No id', 'Bad id'])
+  })
+
   it('replaces an id that cannot be used in a link', async () => {
     const { s } = await load({ 'rw.seeded.v1': '1' })
     s.importJson(JSON.stringify({ sessions: [{ id: 'a/b c', name: 'Odd', items: [] }, { id: 'fine-1', name: 'Fine', items: [] }] }))

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.goal.v1'
 export const DEFAULT_GOAL = 3
@@ -23,6 +24,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+onExternalChange(KEY, () => { weekly = read(); listeners.forEach((l) => l()) })
 
 export const getGoal = () => weekly
 export const useGoal = () => useSyncExternalStore(subscribe, () => weekly)

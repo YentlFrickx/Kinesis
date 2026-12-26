@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Locale } from '../i18n/core'
 import { parseSpeechSettings, type SpeechSettings } from './voice'
+import { onExternalChange } from '../store/externalChange'
 
 const KEY = 'rw.speech.v1'
 const LEGACY_VOICE_KEY = 'rw.voice' // pre-i18n: a single (English) voice
@@ -22,6 +23,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+onExternalChange(KEY, () => { settings = read(); listeners.forEach((l) => l()) })
 
 export const getSpeechSettings = () => settings
 export const useSpeechSettings = () => useSyncExternalStore(subscribe, () => settings)

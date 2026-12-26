@@ -6,6 +6,7 @@ import { EXERCISE_MAP } from '../data/exercises'
 import { STARTERS } from '../data/templates'
 import { t } from '../i18n'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Session, type SessionItem } from '../data/types'
+import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.sessions.v1'
 const VERSION = 1
@@ -128,6 +129,8 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
+onExternalChange(KEY, () => { sessions = read(); listeners.forEach((l) => l()) })
+
 export const useSessions = () => useSyncExternalStore(subscribe, () => sessions)
 export const getSession = (id: string) => sessions.find((s) => s.id === id)
 /** Adds a new session (empty unless `init` gives its items/rests) and returns it. */
@@ -203,7 +206,8 @@ export function importJson(text: string): { sessions: number; history: number } 
       defaultTransitionSec: num(raw.defaultTransitionSec, LIMITS.rest, 10),
     }
     const existing = id === undefined ? undefined : byId.get(id)
-    if (existing) {
+    // Without a usable id (hand-written file) only the content can tell that it was imported before.
+    if (existing || id === undefined) {
       const wanted = content(session)
       if ([...byId.values()].some((s) => content(s) === wanted)) continue
     }
