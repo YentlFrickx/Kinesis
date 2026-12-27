@@ -9,7 +9,7 @@ import { getSpeechSettings } from '../player/speechSettings'
 import { useVoices } from '../player/useVoices'
 import { speaksCountdownOn, speaksReps } from '../player/voice'
 import { LOCALE_INFO, sessionLabel, useLocale, useLocalize, useT } from '../i18n'
-import { advance, buildSteps, goTo, initState, msToFinish, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
+import { activeTime, advance, buildSteps, goTo, initState, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
 import { usePrefersReducedMotion } from '../lib/reducedMotion'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
@@ -122,8 +122,7 @@ export function Player({ id }: { id: string }) {
       const now = Date.now()
       const dt = Math.max(0, now - last)
       last = now
-      // Only time up to the end counts: a run that finished while the screen was locked must not log the whole gap.
-      activeMs.current += Math.min(dt, msToFinish(steps, snap.current, autoReps))
+      activeMs.current += activeTime(steps, snap.current, dt, autoReps)
       setState((s) => advance(steps, s, dt, autoReps))
     }
     const t = setInterval(tick, 100)
@@ -138,9 +137,14 @@ export function Player({ id }: { id: string }) {
   const step = steps[state.index]
 
   // The finish screen replaces the button that was just used: move focus to its heading, so keyboard and screen-reader
-  // users are not dropped at the top of the document and "Session complete" is read out.
-  const doneHeading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { if (state.finished) doneHeading.current?.focus({ preventScroll: true }) }, [state.finished])
+  // users are not dropped at the top of the document and "Session complete" is read out. "Do it again" does the reverse.
+  const heading = useRef<HTMLHeadingElement>(null)
+  const wasFinished = useRef(state.finished)
+  useEffect(() => {
+    if (wasFinished.current === state.finished) return
+    wasFinished.current = state.finished
+    heading.current?.focus({ preventScroll: true })
+  }, [state.finished])
 
   // Announce each new step
   useEffect(() => {
@@ -261,7 +265,7 @@ export function Player({ id }: { id: string }) {
     return (
       <div className="player done" data-title={sessionLabel(session.id, session.name)}>
         <div className="done-mark" aria-hidden="true"><Icon name="check" size={44} /></div>
-        <h1 ref={doneHeading} tabIndex={-1}>{t('player.complete')}</h1>
+        <h1 ref={heading} tabIndex={-1}>{t('player.complete')}</h1>
         <p className="meta">{sessionLabel(session.id, session.name)}</p>
         {reward && (reward.comeback > 0 || reward.milestones.length > 0) && (
           <div className="reward" role="status">
@@ -276,7 +280,7 @@ export function Player({ id }: { id: string }) {
           const text = workoutText(sessionLabel(session.id, session.name), session.items, (i, g) => { const e = EXERCISE_MAP.get(i); return e && lx(withGear(e, g)) }, t)
           showToast(t((await copyText(text)) ? 'share.copied' : 'share.failed'))
         }}><Icon name="copy" size={18} />{t('share.copy')}</button>
-        <button className="btn wide" onClick={() => { recorded.current = false; activeMs.current = 0; setReward(null); setState(goTo(steps, 0, autoReps)); setPaused(false) }}>{t('player.again')}</button>
+        <button className="btn wide" onClick={() => nav(() => { recorded.current = false; activeMs.current = 0; setReward(null); setState(initState(steps, autoReps)); setPaused(false) })}>{t('player.again')}</button>
         {/* The player renders without the app shell and its toast, so the copy result was never shown here. */}
         <Toast />
       </div>
@@ -286,7 +290,7 @@ export function Player({ id }: { id: string }) {
   const exercise = lx(step.kind === 'work' ? step.exercise : step.next)
   const isRepWork = step.kind === 'work' && step.mode === 'reps'
   const total = steps.length
-  const heading =
+  const title =
     step.kind === 'work'
       ? exercise.name
       : step.reason === 'switch'
@@ -317,7 +321,7 @@ export function Player({ id }: { id: string }) {
 
       <div className="player-head">
         <div className="eyebrow">{eyebrow}</div>
-        <h1 className="player-title">{heading}</h1>
+        <h1 ref={heading} tabIndex={-1} className="player-title">{title}</h1>
         {step.kind === 'rest' && step.reason === 'start' && need && <p className="sub">{need}</p>}
         {step.kind === 'rest' && <p className="sub">{t('player.upNext', { name: '\u0000' }).split('\u0000').flatMap((part, i) => (i === 0 ? [part] : [<strong key="n">{lx(step.next).name}</strong>, part]))}{step.side ? ` · ${sideLabel(step.side, t)}` : ''}</p>}
         {step.kind === 'work' && (

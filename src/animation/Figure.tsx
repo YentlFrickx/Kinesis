@@ -29,11 +29,11 @@ export function Figure({ frames, props = [], gear = [], playing = true, forceMot
   const [visible, setVisible] = useState(true)
   const svgRef = useRef<SVGSVGElement>(null)
 
-  // Only animate while on screen.
+  // Only animate while on screen. Quick scrolling can deliver several records at once: the last one is current.
   useEffect(() => {
     const el = svgRef.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting))
+    const io = new IntersectionObserver((entries) => setVisible(entries[entries.length - 1].isIntersecting))
     io.observe(el)
     return () => io.disconnect()
   }, [])

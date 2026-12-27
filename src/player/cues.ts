@@ -50,11 +50,26 @@ export function beep(freq = 880, ms = 120) {
 
 export const speechSupported = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
 
-/** True when a spoken cue could be heard: supported, not muted, volume above zero (else the countdown would be silent), and (once voices are known) a voice exists for the language. */
+/** Most browsers load voices asynchronously, and some never report any when none exist: an empty list means "none" after this long. */
+export const VOICES_WAIT_MS = 2000
+let voicesAskedAt: number | null = null
+
+/** The voices on this device (empty while they are loading, or when speech is not supported). */
+export function deviceVoices(): SpeechSynthesisVoice[] {
+  if (!speechSupported()) return []
+  voicesAskedAt ??= Date.now()
+  return speechSynthesis.getVoices()
+}
+
+/**
+ * True when a spoken cue could be heard: supported, not muted, volume above zero, and a voice exists for the language
+ * (benefit of the doubt while voices are loading). Otherwise the countdown beeps instead of being silent.
+ */
 export function canSpeak(): boolean {
   if (isMuted() || !speechSupported() || getSpeechSettings().volume === 0) return false
-  const voices = speechSynthesis.getVoices()
-  return voices.length === 0 || voicesFor(voices, getLocale()).length > 0
+  const voices = deviceVoices()
+  if (voices.length === 0) return Date.now() - voicesAskedAt! < VOICES_WAIT_MS
+  return voicesFor(voices, getLocale()).length > 0
 }
 
 // One cue plays at a time. Step announcements wait for the previous one instead of cutting it off;
@@ -84,7 +99,7 @@ function busy(): CuePriority | null {
 function play(text: string, opts: SpeakOptions): boolean {
   const language = getLocale()
   const settings = getSpeechSettings()
-  const voices = speechSynthesis.getVoices()
+  const voices = deviceVoices()
   const voice = pickVoice(voices, language, settings.voices[language])
   if (voices.length > 0 && !voice) return false // no voice for this language: beeps only
   const u = new SpeechSynthesisUtterance(text)

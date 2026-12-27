@@ -47,6 +47,13 @@ describe('filterExercises', () => {
     expect(run({ query: 'glutes' }, { areaLabel: () => 'bil' }).length).toBeGreaterThan(0)
     expect(run({ query: 'bil' }, { areaLabel: () => 'bil' }).length).toBe(EXERCISES.length)
   })
+  it('finds hyphenated names with or without the hyphen, and words in any order', () => {
+    const ids = (query: string) => run({ query }).map((e) => e.id)
+    expect(ids('push up')).toContain('push-up')
+    expect(ids('push up')).toEqual(ids('Push-up'))
+    expect(ids('  raise   calf ')).toContain('single-leg-calf-raise')
+    expect(ids('raise calf zzz')).toEqual([])
+  })
   it('sorts by category', () => {
     const order = ['strength', 'stretch', 'mobility']
     const idx = run({ sort: 'category' }).map((e) => order.indexOf(e.category))
