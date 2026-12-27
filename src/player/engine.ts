@@ -123,10 +123,23 @@ export function advance(steps: Step[], st: RunState, dtMs: number, autoReps = fa
   return cur
 }
 
-/** Time left until the run finishes by itself; Infinity when a manual (rep) step is still ahead. */
-export function msToFinish(steps: Step[], st: RunState, autoReps = false): number {
+/** The most that one gap between ticks can add for a manual (rep) step. */
+export const MAX_MANUAL_GAP_MS = 5 * 60_000
+
+/**
+ * How much of a gap of `dtMs` since the last tick counts as workout time. Normally all of it, but after a suspended app
+ * (locked phone) one late tick covers the whole absence: time after the end does not count, and a manual step, which
+ * waits for the user however long they are away, counts for at most MAX_MANUAL_GAP_MS.
+ */
+export function activeTime(steps: Step[], st: RunState, dtMs: number, autoReps = false): number {
   if (st.finished) return 0
-  return steps.slice(st.index + 1).reduce((sum, s) => sum + stepMs(s, autoReps), st.remainingMs)
+  let counted = st.remainingMs
+  for (let i = st.index + 1; i < steps.length && Number.isFinite(counted); i++) {
+    const ms = stepMs(steps[i], autoReps)
+    if (!Number.isFinite(ms)) return Math.min(dtMs, counted + MAX_MANUAL_GAP_MS)
+    counted += ms
+  }
+  return Math.min(dtMs, Number.isFinite(counted) ? counted : MAX_MANUAL_GAP_MS)
 }
 
 export const next = (steps: Step[], st: RunState, autoReps = false): RunState => goTo(steps, st.index + 1, autoReps)

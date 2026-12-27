@@ -212,3 +212,49 @@ test('dragging a short row over a taller one does not make them trade places bac
   await page.mouse.up()
   await expect(names).toHaveText(['Push-up', 'Plank'])
 })
+
+test('a rep step left open while the app was suspended does not log the whole absence', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(seed([{ ...hold, items: [{ id: 'i', exerciseId: 'push-up', value: 10, sets: 1 }] }]))
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Push-up', level: 1 })).toBeVisible()
+  await page.clock.fastForward('09:00:00')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByText('1 session completed · 5 min total')).toBeVisible()
+})
+
+test('"Do it again" moves focus to the exercise', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/play/hold')
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Do it again' }).click()
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeFocused()
+})
+
+test('the countdown beeps on a device without any voices', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(seed([{ ...hold, items: [{ ...hold.items[0], value: 10 }] }]))
+  await page.addInitScript(() => {
+    const beeps: number[] = []
+    Object.assign(window, { beeps })
+    speechSynthesis.getVoices = () => []
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) { beeps.push(this.frequency.value); start.apply(this, args) }
+  })
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+  await page.clock.runFor(9500)
+  await expect(page.getByText('No English voice found: cues are beeps only.')).toBeVisible()
+  const countdown = await page.evaluate(() => (window as unknown as { beeps: number[] }).beeps.filter((f) => f === 760).length)
+  expect(countdown).toBe(3)
+})
+
+test('the day rolls over in an app that stays open past midnight', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 0, 6, 23, 58) }) // a Tuesday
+  await page.goto('/')
+  await expect(page.getByText('Tuesday 6 January').or(page.getByText('Tuesday, January 6'))).toBeVisible()
+  await page.clock.runFor('03:00')
+  await expect(page.getByText('Wednesday 7 January').or(page.getByText('Wednesday, January 7'))).toBeVisible()
+})

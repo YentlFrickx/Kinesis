@@ -72,6 +72,23 @@ describe('spoken cue queue', () => {
     expect(canSpeak()).toBe(false)
   })
 
+  it('gives voices a moment to load, then reports that a device without any cannot speak', async () => {
+    const { VOICES_WAIT_MS, canSpeak } = await import('./cues')
+    vi.setSystemTime(60_000) // the wait starts when voices are first asked for, not at launch
+    expect(canSpeak()).toBe(true)
+    vi.setSystemTime(60_000 + VOICES_WAIT_MS)
+    expect(canSpeak()).toBe(false)
+  })
+
+  it('can speak only with a voice for the language', async () => {
+    const { canSpeak } = await import('./cues')
+    const voices = [{ name: 'Anna', lang: 'de-DE', voiceURI: 'anna', localService: true }]
+    vi.stubGlobal('speechSynthesis', { ...speechSynthesis, getVoices: () => voices })
+    expect(canSpeak()).toBe(false)
+    voices.push({ name: 'Daniel', lang: 'en-GB', voiceURI: 'daniel', localService: true })
+    expect(canSpeak()).toBe(true)
+  })
+
   it('stays silent when muted unless forced', async () => {
     const { setMuted, speak } = await import('./cues')
     setMuted(true)

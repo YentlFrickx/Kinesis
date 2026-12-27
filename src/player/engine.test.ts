@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise, Session } from '../data/types'
-import { advance, buildSteps, estimateSeconds, goTo, initState, msToFinish, next, prev, resumeState, SECONDS_PER_REP, stepMs, SWITCH_SECONDS } from './engine'
+import { activeTime, advance, buildSteps, estimateSeconds, goTo, initState, MAX_MANUAL_GAP_MS, next, prev, resumeState, SECONDS_PER_REP, stepMs, SWITCH_SECONDS } from './engine'
 
 const ex = (id: string, o: Partial<Exercise> = {}): Exercise => ({
   id, name: id, category: 'strength', bodyAreas: [], mode: 'time', defaultValue: 30,
@@ -156,22 +156,22 @@ describe('prev', () => {
   })
 })
 
-describe('msToFinish', () => {
+describe('activeTime', () => {
+  const HOUR = 3_600_000
   const timed = buildSteps(session([{ exerciseId: 'plank', value: 30, sets: 2 }]), lookup) // 10 + 30 + 20 + 30
-  it('adds the rest of the current step to the steps after it', () => {
-    expect(msToFinish(timed, initState(timed))).toBe(90_000)
-    expect(msToFinish(timed, { index: 2, remainingMs: 1500, finished: false })).toBe(31_500)
-    expect(msToFinish(timed, goTo(timed, timed.length))).toBe(0)
+  const reps = buildSteps(session([{ exerciseId: 'bridge', value: 5, sets: 1 }]), lookup) // 10 + reps
+  it('counts an ordinary tick in full, on timed and on manual steps', () => {
+    expect(activeTime(timed, initState(timed), 100)).toBe(100)
+    expect(activeTime(reps, goTo(reps, 1), 100)).toBe(100)
   })
-  it('is the time after which advance() finishes', () => {
-    const st = { index: 1, remainingMs: 12_345, finished: false }
-    const left = msToFinish(timed, st)
-    expect(advance(timed, st, left - 1).finished).toBe(false)
-    expect(advance(timed, st, left).finished).toBe(true)
+  it('stops at the end of the run', () => {
+    expect(activeTime(timed, initState(timed), HOUR)).toBe(90_000)
+    expect(activeTime(timed, { index: 2, remainingMs: 1500, finished: false }, HOUR)).toBe(31_500)
+    expect(activeTime(timed, goTo(timed, timed.length), HOUR)).toBe(0)
   })
-  it('is unbounded while a manual rep step is ahead, but not when reps are paced', () => {
-    const reps = buildSteps(session([{ exerciseId: 'bridge', value: 5, sets: 1 }]), lookup)
-    expect(msToFinish(reps, initState(reps))).toBe(Infinity)
-    expect(msToFinish(reps, initState(reps, true), true)).toBe(10_000 + 5 * SECONDS_PER_REP * 1000)
+  it('limits a long absence on a manual rep step, but not when reps are paced', () => {
+    expect(activeTime(reps, goTo(reps, 1), HOUR)).toBe(MAX_MANUAL_GAP_MS)
+    expect(activeTime(reps, initState(reps), HOUR)).toBe(10_000 + MAX_MANUAL_GAP_MS)
+    expect(activeTime(reps, initState(reps, true), HOUR, true)).toBe(10_000 + 5 * SECONDS_PER_REP * 1000)
   })
 })

@@ -34,11 +34,13 @@ export interface FilterContext {
   areaLabel: (a: BodyArea) => string
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+/** Lower case, without accents, and with hyphens as spaces ("push up" finds "Push-up"). */
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s\-\u2010-\u2015]+/g, ' ').trim()
 
 /** Exercises matching every active group (AND across groups, OR within one). Pass already-localised exercises. */
 export function filterExercises(list: readonly Exercise[], f: ExerciseFilters, ctx: FilterContext): Exercise[] {
-  const q = norm(f.query.trim())
+  const q = norm(f.query)
+  const words = q.split(' ')
   const out = list.filter((e) => {
     if (f.categories.length && !f.categories.includes(e.category)) return false
     if (f.areas.length && !e.bodyAreas.some((a) => f.areas.includes(a))) return false
@@ -53,8 +55,9 @@ export function filterExercises(list: readonly Exercise[], f: ExerciseFilters, c
     if (f.notInSession && ctx.inSession.has(e.id)) return false
     if (f.onlyMyEquipment && !canDo(e, ctx.have)) return false
     if (q) {
-      const hay = [e.name, ...e.bodyAreas, ...e.bodyAreas.map(ctx.areaLabel), ...e.instructions].map(norm)
-      if (!hay.some((h) => h.includes(q))) return false
+      // Separate words may match anywhere in the name and body areas ("wall calf"); instructions only match as a phrase.
+      const title = [e.name, ...e.bodyAreas, ...e.bodyAreas.map(ctx.areaLabel)].map(norm).join(' ')
+      if (!words.every((w) => title.includes(w)) && !e.instructions.some((h) => norm(h).includes(q))) return false
     }
     return true
   })

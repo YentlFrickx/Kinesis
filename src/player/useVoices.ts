@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { Locale } from '../i18n/core'
-import { speechSupported } from './cues'
+import { VOICES_WAIT_MS, deviceVoices, speechSupported } from './cues'
 import { speechStatus, voicesFor, type SpeechStatus } from './voice'
-
-const all = () => (speechSupported() ? speechSynthesis.getVoices() : [])
 
 /** Voices for `language` on this device, plus a status (they load asynchronously in most browsers). */
 export function useVoices(language: Locale): { voices: SpeechSynthesisVoice[]; status: SpeechStatus } {
-  const [list, setList] = useState<SpeechSynthesisVoice[]>(all)
+  const [list, setList] = useState<SpeechSynthesisVoice[]>(deviceVoices)
   const [waited, setWaited] = useState(false)
   useEffect(() => {
     if (!speechSupported()) return
-    const update = () => setList(all())
+    const update = () => setList(deviceVoices())
     update()
-    const timer = setTimeout(() => setWaited(true), 2000) // some browsers never report voices when none exist
+    const timer = setTimeout(() => setWaited(true), VOICES_WAIT_MS)
     speechSynthesis.addEventListener('voiceschanged', update)
     return () => {
       clearTimeout(timer)

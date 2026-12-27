@@ -29,7 +29,7 @@ export function VoiceSettings() {
       <label htmlFor="voice-select"><strong>{t('voice.title')}</strong> <span className="meta">({language})</span></label>
       <div className="voice-row">
         <select id="voice-select" value={selected} disabled={voices.length === 0}
-          onChange={(e) => { setVoiceFor(locale, e.target.value || null); setTimeout(test, 0) }}>
+          onChange={(e) => { setVoiceFor(locale, e.target.value || null); test() }}>
           <option value="">{t('voice.auto', { language })}</option>
           {voices.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>
