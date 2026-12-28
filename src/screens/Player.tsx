@@ -82,6 +82,10 @@ export function Player({ id }: { id: string }) {
   const activeMs = useRef(restored?.activeMs ?? 0)
   const recorded = useRef(false)
   const [reward, setReward] = useState<{ milestones: MilestoneId[]; comeback: number } | null>(null)
+  // A manual rep step waits for Done and has no Pause/Resume button, so a pause (a restored run starts paused, or the user
+  // skipped here while paused) does not hold it: the figure used to stand still and the time was not logged. The pause
+  // itself is kept for the next timed step.
+  const held = paused && Number.isFinite(state.remainingMs)
   const nav = (fn: () => void) => { interrupt.current = true; fn() }
 
   useWakeLock(!state.finished)
@@ -116,7 +120,7 @@ export function Player({ id }: { id: string }) {
   // throttled/stalled interval (locked screen, background tab) cannot cause drift. On return to the
   // foreground the first tick carries the whole gap through as many steps as it covers.
   useEffect(() => {
-    if (paused || state.finished || steps.length === 0) return
+    if (held || state.finished || steps.length === 0) return
     let last = Date.now()
     const tick = () => {
       const now = Date.now()
@@ -132,7 +136,7 @@ export function Player({ id }: { id: string }) {
       clearInterval(t)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [paused, state.finished, steps, autoReps])
+  }, [held, state.finished, steps, autoReps])
 
   const step = steps[state.index]
 
@@ -153,6 +157,7 @@ export function Player({ id }: { id: string }) {
     if (steps.length === 0) return
     if (state.finished) {
       clearRun()
+      setSheet(null) // the timer may run out under an open sheet: "Do it again" would start with it still open
       if (!recorded.current && session) {
         recorded.current = true
         const entry = recordCompletion(
@@ -334,7 +339,7 @@ export function Player({ id }: { id: string }) {
       </div>
 
       <div className={`player-stage${step.kind === 'rest' ? ' rest' : ''}`}>
-        <Figure frames={exercise.animation} props={exercise.props} gear={exercise.gear} playing={!paused} forceMotion={animate} label={t('sessions.animation', { name: exercise.name })} className="player-figure" />
+        <Figure frames={exercise.animation} props={exercise.props} gear={exercise.gear} playing={!held} forceMotion={animate} label={t('sessions.animation', { name: exercise.name })} className="player-figure" />
       </div>
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>

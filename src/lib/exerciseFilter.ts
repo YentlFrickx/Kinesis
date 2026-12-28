@@ -34,8 +34,8 @@ export interface FilterContext {
   areaLabel: (a: BodyArea) => string
 }
 
-/** Lower case, without accents, and with hyphens as spaces ("push up" finds "Push-up"). */
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s\-\u2010-\u2015]+/g, ' ').trim()
+/** Lower case, without accents and apostrophes ("childs" and a phone's curly "child’s" find "Child's"), and with hyphens as spaces ("push up" finds "Push-up"). */
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019]/g, '').replace(/[\s\-\u2010-\u2015]+/g, ' ').trim()
 
 /** Exercises matching every active group (AND across groups, OR within one). Pass already-localised exercises. */
 export function filterExercises(list: readonly Exercise[], f: ExerciseFilters, ctx: FilterContext): Exercise[] {
