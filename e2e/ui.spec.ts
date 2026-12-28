@@ -258,3 +258,45 @@ test('the day rolls over in an app that stays open past midnight', async ({ page
   await page.clock.runFor('03:00')
   await expect(page.getByText('Wednesday 7 January').or(page.getByText('Wednesday, January 7'))).toBeVisible()
 })
+
+test('a run resumed on a rep step is not held by the invisible pause', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(seed([{ ...hold, items: [{ id: 'i', exerciseId: 'push-up', value: 10, sets: 1 }] }]))
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Push-up', level: 1 })).toBeVisible()
+  await page.clock.runFor(4000) // saved every 3 s
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Push-up', level: 1 })).toBeVisible()
+  const pose = () => page.locator('.player-figure .bone').evaluateAll((l) => l.map((x) => x.getAttribute('y1')).join())
+  const before = await pose()
+  await page.clock.runFor(500)
+  expect(await pose()).not.toBe(before) // the figure moves
+  await page.clock.runFor(120_000)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.goto('/#/history')
+  await expect(page.getByText(/^1 session completed · 2 min/)).toBeVisible() // and the time counts
+})
+
+test('a sheet left open when the timer runs out does not come back with "Do it again"', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/play/hold')
+  await page.getByRole('button', { name: 'End session' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.clock.runFor(61_000)
+  await page.getByRole('button', { name: 'Do it again' }).click()
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test.describe('British browser', () => {
+  test.use({ locale: 'en-GB' })
+  test('shows history times on a 24-hour clock', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('rw.history.v1', JSON.stringify({ version: 1, entries: [
+      { id: 'a', sessionId: 's', sessionName: 'Run prep', completedAt: new Date(2026, 0, 5, 18, 7).getTime(), durationSec: 60 },
+    ] })))
+    await page.goto('/#/history')
+    await expect(page.getByText('18:07 · 1 min')).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Monday,? 5 January 2026$/ })).toBeVisible()
+  })
+})

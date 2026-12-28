@@ -1,4 +1,4 @@
-import { getLocale, t } from '../i18n'
+import { getIntlTag, t } from '../i18n'
 
 export function formatDuration(totalSec: number): string {
   // Round first: rounding only the seconds part turned 119.6 into "1 min 60s".
@@ -22,13 +22,13 @@ export function formatClock(sec: number): string {
 export const describe = (mode: 'time' | 'reps', value: number, sets: number, perSide: boolean) =>
   `${sets > 1 ? `${t('unit.sets', { n: sets })} ` : ''}${mode === 'time' ? t('unit.seconds', { n: value }) : t('share.reps', { count: value })}${perSide ? ` ${t('unit.perSide')}` : ''}`
 
-/** Locale-aware date/time formatting (Intl) in the current language. */
-export const formatDate = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleDateString(getLocale(), opts)
-export const formatTime = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleTimeString(getLocale(), opts)
+/** Locale-aware date/time formatting (Intl) in the current language and the user's region. */
+export const formatDate = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleDateString(getIntlTag(), opts)
+export const formatTime = (time: number, opts: Intl.DateTimeFormatOptions) => new Date(time).toLocaleTimeString(getIntlTag(), opts)
 
 /** Narrow weekday letters, Monday first. */
 export const weekdayLetters = () => {
-  const f = new Intl.DateTimeFormat(getLocale(), { weekday: 'narrow' })
+  const f = new Intl.DateTimeFormat(getIntlTag(), { weekday: 'narrow' })
   return Array.from({ length: 7 }, (_, i) => f.format(new Date(2024, 0, 1 + i))) // 2024-01-01 is a Monday
 }
 

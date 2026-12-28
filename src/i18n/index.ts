@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Exercise } from '../data/types'
-import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, detectLocale, matchLocale, starterName, translate, type Locale, type Params, type TranslationKey } from './core'
+import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, detectLocale, intlTag, matchLocale, starterName, translate, type Locale, type Params, type TranslationKey } from './core'
 import type { MessageKey } from './en'
 import { COACHING_TEXT, EXERCISE_TEXT } from './exerciseText'
 import { onExternalChange } from '../store/externalChange'
@@ -9,12 +9,15 @@ export { LOCALES, LOCALE_INFO, type Locale, type MessageKey, type TranslationKey
 
 const KEY = 'rw.lang.v1'
 
+const browserLanguages = (): readonly string[] =>
+  typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]
+
 function read(): Locale {
   try {
     const saved = matchLocale(localStorage.getItem(KEY))
     if (saved) return saved
   } catch { /* storage unavailable */ }
-  return detectLocale(typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language])
+  return detectLocale(browserLanguages())
 }
 
 let locale: Locale = read()
@@ -32,6 +35,8 @@ function applyLang() {
 export const initLocale = applyLang
 onExternalChange(KEY, () => { locale = read(); applyLang(); listeners.forEach((l) => l()) })
 export const getLocale = () => locale
+/** Tag for date and time formatting in the current language. */
+export const getIntlTag = () => intlTag(locale, browserLanguages())
 export const useLocale = () => useSyncExternalStore(subscribe, () => locale)
 
 export function setLocale(next: Locale) {

@@ -3,7 +3,7 @@ import { nl } from './nl'
 
 export type Locale = 'en' | 'nl'
 export const LOCALES: readonly Locale[] = ['en', 'nl']
-/** Language names in their own language, plus the BCP-47 tag used for speech and Intl. */
+/** Language names in their own language, plus the BCP-47 tag used for speech and, by default, Intl. */
 export const LOCALE_INFO: Record<Locale, { native: string; tag: string }> = {
   en: { native: 'English', tag: 'en-GB' },
   nl: { native: 'Nederlands', tag: 'nl-NL' },
@@ -33,6 +33,19 @@ export function detectLocale(languages: readonly string[]): Locale {
     if (m) return m
   }
   return DEFAULT_LOCALE
+}
+
+/**
+ * The tag to format dates and times with: the browser's own regional variant of `locale` (US users keep "1/5, 6:00 PM"),
+ * else the default one. The bare language would mean US formats for English, whatever the region.
+ */
+export function intlTag(locale: Locale, languages: readonly string[]): string {
+  for (const tag of languages) {
+    if (matchLocale(tag) !== locale || !/[-_]/.test(tag)) continue
+    // Some systems report tags that Intl rejects (e.g. "en-US@posix"), and formatting would throw on those.
+    try { return Intl.getCanonicalLocales(tag)[0] } catch { /* try the next one */ }
+  }
+  return LOCALE_INFO[locale].tag
 }
 
 // Building PluralRules is comparatively slow and translate() runs on every render (the player re-renders ~10×/s).

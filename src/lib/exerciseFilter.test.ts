@@ -54,6 +54,9 @@ describe('filterExercises', () => {
     expect(ids('  raise   calf ')).toContain('single-leg-calf-raise')
     expect(ids('raise calf zzz')).toEqual([])
   })
+  it('finds names with an apostrophe, however it is typed', () => {
+    for (const query of ["child's pose", 'child\u2019s pose', 'childs pose']) expect(run({ query }).map((e) => e.id), query).toEqual(['childs-pose'])
+  })
   it('sorts by category', () => {
     const order = ['strength', 'stretch', 'mobility']
     const idx = run({ sort: 'category' }).map((e) => order.indexOf(e.category))

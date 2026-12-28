@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES } from '../data/exercises'
 import { STARTERS } from '../data/templates'
-import { CATALOGS, LOCALES, detectLocale, matchLocale, starterName, translate, type Catalogs } from './core'
+import { CATALOGS, LOCALES, detectLocale, intlTag, matchLocale, starterName, translate, type Catalogs } from './core'
 import { en } from './en'
 import { COACHING_TEXT, EXERCISE_TEXT } from './exerciseText'
 
@@ -47,6 +47,17 @@ describe('locale detection', () => {
     expect(matchLocale('fr-FR')).toBeUndefined()
     expect(detectLocale(['fr-FR', 'nl'])).toBe('nl')
     expect(detectLocale(['de'])).toBe('en')
+  })
+})
+
+describe('date and time formats', () => {
+  it('follow the region of the browser when it has one for the language', () => {
+    expect(intlTag('en', ['nl-BE', 'en-US'])).toBe('en-US')
+    expect(intlTag('nl', ['nl-BE', 'en-US'])).toBe('nl-BE')
+  })
+  it('use the default region otherwise, also for a bare or malformed tag', () => {
+    for (const languages of [[], ['fr-FR'], ['en'], ['en-US@posix']]) expect(intlTag('en', languages), String(languages)).toBe('en-GB')
+    expect(intlTag('en', ['en-US@posix', 'en-AU'])).toBe('en-AU')
   })
 })
 
