@@ -5,7 +5,7 @@ export const SWITCH_SECONDS = 5
 export const SECONDS_PER_REP = 3
 
 export type Side = 'left' | 'right'
-export type RestReason = 'start' | 'set' | 'switch' | 'exercise'
+type RestReason = 'start' | 'set' | 'switch' | 'exercise'
 
 export interface WorkStep {
   kind: 'work'

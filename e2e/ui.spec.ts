@@ -289,6 +289,57 @@ test('a sheet left open when the timer runs out does not come back with "Do it a
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('a quick drag downwards keeps following the pointer and ends when it is released', async ({ page }, info) => {
+  const touch = info.project.name === 'mobile'
+  const cdp = touch ? await page.context().newCDPSession(page) : undefined
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) => cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+  const down = async (x: number, y: number) => { if (touch) return send('touchStart', [{ x, y }]); await page.mouse.move(x, y); await page.mouse.down() }
+  const move = (x: number, y: number) => (touch ? send('touchMove', [{ x, y }]) : page.mouse.move(x, y))
+  const items = ['forearm-plank', 'push-up', 'glute-bridge', 'dead-bug'].map((exerciseId, n) => ({ id: `i${n}`, exerciseId, value: 10, sets: 1 }))
+  await page.addInitScript(seed([{ ...hold, items }]))
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: 'Collapse all' }).click()
+  const rows = page.locator('.items > li')
+  const names = page.locator('.items .item-toggle strong')
+  const [a, b, c, d] = await names.allTextContents()
+  const grip = (await rows.first().locator('.grip').boundingBox())!
+  const at = async (n: number) => { const r = (await rows.nth(n).boundingBox())!; return r.y + r.height - 2 }
+  const x = grip.x + grip.width / 2
+  await down(x, grip.y + grip.height / 2)
+  // The dragged row's node is moved in the document, which releases pointer capture: from then on the grip only got the
+  // events that happened to land on it. Here the pointer is beside it.
+  await move(x - 150, await at(1))
+  await expect(names).toHaveText([b, a, c, d])
+  await move(x - 150, await at(2))
+  await expect(names).toHaveText([b, c, a, d])
+  await (touch ? send('touchEnd', []) : page.mouse.up())
+  await expect(page.locator('.item.dragging')).toHaveCount(0)
+  await page.mouse.move(x, await at(3) - 20) // hovering another grip afterwards moves nothing
+  await page.mouse.move(x, await at(3) - 18)
+  await expect(names).toHaveText([b, c, a, d])
+})
+
+test('going back after a finished or ended session does not start it again', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/')
+  const start = page.getByRole('button', { name: 'Start Hold', exact: true })
+  const back = async () => {
+    await page.goBack()
+    await expect(start).toBeVisible()
+    await expect(page).toHaveURL(/\/(#\/)?$/)
+  }
+  await start.click()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(start).toBeVisible()
+  await back()
+  await start.click()
+  await page.getByRole('button', { name: 'End session' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click()
+  await expect(start).toBeVisible()
+  await back()
+})
+
 test.describe('British browser', () => {
   test.use({ locale: 'en-GB' })
   test('shows history times on a 24-hour clock', async ({ page }) => {

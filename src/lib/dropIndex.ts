@@ -1,4 +1,4 @@
-export interface RowBox { top: number; bottom: number }
+interface RowBox { top: number; bottom: number }
 
 /**
  * Where the row at `from` goes when the pointer is at `y` during a live-reordering drag.

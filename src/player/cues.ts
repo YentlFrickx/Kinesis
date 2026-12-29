@@ -78,7 +78,7 @@ const STALE_MS = 8000 // some engines never fire `end`; do not stay "busy" forev
 let current: { priority: CuePriority; startedAt: number } | null = null
 let queued: { text: string; opts: SpeakOptions } | null = null
 
-export interface SpeakOptions {
+interface SpeakOptions {
   /** Ignore the mute toggle (used by "Test voice"). */
   force?: boolean
   priority?: CuePriority
@@ -167,8 +167,11 @@ function primeSpeech() {
 }
 
 export function installSpeechPrime() {
-  const events = ['pointerdown', 'touchend', 'keydown', 'click'] as const
+  // Not `pointerdown`: for touch it is not a user gesture yet, so priming there was refused and never tried again.
+  const events = ['touchend', 'keydown', 'click'] as const
   const handler = () => {
+    // Neither is every one of these (Escape, the end of a scroll): wait for one that counts, where the browser can tell.
+    if (navigator.userActivation?.isActive === false) return
     primeSpeech()
     events.forEach((e) => document.removeEventListener(e, handler, true))
   }

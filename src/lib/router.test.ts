@@ -11,3 +11,12 @@ it('go() changes the hash and starts the page at the top', () => {
   expect(location.hash).toBe('/history')
   expect(scrollTo).toHaveBeenCalledWith(0, 0)
 })
+
+it('go() with replace leaves the current page out of the browser history', () => {
+  const replace = vi.fn()
+  vi.stubGlobal('location', { hash: '#/play/x', replace })
+  vi.stubGlobal('window', { scrollTo: vi.fn() })
+  go('/', { replace: true })
+  expect(replace).toHaveBeenCalledWith('#/')
+  expect(location.hash).toBe('#/play/x') // not also pushed
+})

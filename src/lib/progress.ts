@@ -42,7 +42,7 @@ export function weekDays(entries: HistoryEntry[], now: number): { day: number; c
   })
 }
 
-export interface HeatDay {
+interface HeatDay {
   /** Local midnight. */
   day: number
   count: number

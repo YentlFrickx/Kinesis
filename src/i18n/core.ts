@@ -16,7 +16,7 @@ export type PluralKey = MessageKey extends infer K ? (K extends `${infer B}_${'o
 export type TranslationKey = MessageKey | PluralKey
 
 export type Params = Record<string, string | number>
-export type Catalog = Partial<Record<MessageKey, string>>
+type Catalog = Partial<Record<MessageKey, string>>
 export type Catalogs = Record<Locale, Catalog>
 export const CATALOGS: Catalogs = { en, nl }
 

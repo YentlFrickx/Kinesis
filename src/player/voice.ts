@@ -46,7 +46,7 @@ export function speechStatus(supported: boolean, voices: readonly VoiceInfo[], l
 
 // ---- cue scheduling ----
 export type CuePriority = 'step' | 'count'
-export type CueAction = 'speak' | 'interrupt' | 'queue' | 'drop'
+type CueAction = 'speak' | 'interrupt' | 'queue' | 'drop'
 
 /**
  * Decides what to do with a new cue given what is being spoken. Short cues must not be clipped by a blind cancel():
