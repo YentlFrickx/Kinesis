@@ -156,18 +156,39 @@ describe('beeps', () => {
   })
 })
 
-it('primes speech once, silently, on the first user gesture', async () => {
-  const handlers = new Map<string, () => void>()
-  vi.stubGlobal('window', {})
-  vi.stubGlobal('document', {
-    addEventListener: (e: string, h: () => void) => handlers.set(e, h),
-    removeEventListener: (e: string) => handlers.delete(e),
+describe('unlocking speech', () => {
+  async function install() {
+    const handlers = new Map<string, () => void>()
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('document', {
+      addEventListener: (e: string, h: () => void) => handlers.set(e, h),
+      removeEventListener: (e: string) => handlers.delete(e),
+    })
+    const { installSpeechPrime } = await import('./cues')
+    installSpeechPrime()
+    return handlers
+  }
+
+  it('speaks once, silently, on the first user gesture', async () => {
+    vi.stubGlobal('navigator', {}) // browsers without navigator.userActivation
+    const handlers = await install()
+    const tap = handlers.get('click')!
+    tap()
+    tap()
+    expect(spoken.map((u) => u.volume)).toEqual([0])
+    expect(handlers.size).toBe(0)
   })
-  const { installSpeechPrime } = await import('./cues')
-  installSpeechPrime()
-  const tap = handlers.get('pointerdown')!
-  tap()
-  tap()
-  expect(spoken.map((u) => u.volume)).toEqual([0])
-  expect(handlers.size).toBe(0)
+
+  it('does not count the start of a touch, or an event the browser does not accept, as a gesture', async () => {
+    const userActivation = { isActive: false }
+    vi.stubGlobal('navigator', { userActivation })
+    const handlers = await install()
+    expect(handlers.has('pointerdown')).toBe(false)
+    handlers.get('keydown')!() // e.g. Escape
+    expect(spoken).toEqual([])
+    userActivation.isActive = true
+    handlers.get('touchend')!()
+    expect(spoken).toHaveLength(1)
+    expect(handlers.size).toBe(0)
+  })
 })

@@ -51,6 +51,9 @@ function useWakeLock(active: boolean) {
   }, [active])
 }
 
+/** Back to the sessions. The player leaves the browser history: Back would otherwise start the finished or ended session again. */
+const leave = () => go('/', { replace: true })
+
 const SAVE_EVERY_MS = 3000
 
 export function Player({ id }: { id: string }) {
@@ -261,7 +264,7 @@ export function Player({ id }: { id: string }) {
     return (
       <div>
         <p className="empty">{t('player.nothing')}</p>
-        <button className="btn" onClick={() => go('/')}>{t('common.back')}</button>
+        <button className="btn" onClick={leave}>{t('common.back')}</button>
       </div>
     )
   }
@@ -280,7 +283,7 @@ export function Player({ id }: { id: string }) {
             ))}
           </div>
         )}
-        <button className="btn primary wide" onClick={() => go('/')}>{t('common.done')}</button>
+        <button className="btn primary wide" onClick={leave}>{t('common.done')}</button>
         <button className="btn wide" onClick={async () => {
           const text = workoutText(sessionLabel(session.id, session.name), session.items, (i, g) => { const e = EXERCISE_MAP.get(i); return e && lx(withGear(e, g)) }, t)
           showToast(t((await copyText(text)) ? 'share.copied' : 'share.failed'))
@@ -371,7 +374,7 @@ export function Player({ id }: { id: string }) {
         <Sheet title={t('player.quitTitle')} onClose={() => setSheet(null)}>
           <p className="meta">{t('player.quitBody')}</p>
           <button className="btn primary" onClick={() => setSheet(null)}>{t('player.keepGoing')}</button>
-          <button className="btn" onClick={() => { clearRun(); go('/') }}>{t('player.end')}</button>
+          <button className="btn" onClick={() => { clearRun(); leave() }}>{t('player.end')}</button>
         </Sheet>
       )}
       {sheet === 'settings' && (

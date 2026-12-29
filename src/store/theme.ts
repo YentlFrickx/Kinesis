@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { onExternalChange } from './externalChange'
 
 const KEY = 'rw.theme.v1'
-export type Theme = 'system' | 'light' | 'dark'
+type Theme = 'system' | 'light' | 'dark'
 const THEMES: Theme[] = ['system', 'light', 'dark']
 
 function read(): Theme {
@@ -25,7 +25,7 @@ const subscribe = (l: () => void) => {
 const BAR_COLOR = { light: '#f7f4f2', dark: '#151210' } as const
 
 /** Bar colour for a `theme-color` tag that applies to the `scheme` system setting: a manual theme wins over it. */
-export const themeColor = (choice: Theme, scheme: 'light' | 'dark') => BAR_COLOR[choice === 'system' ? scheme : choice]
+const themeColor = (choice: Theme, scheme: 'light' | 'dark') => BAR_COLOR[choice === 'system' ? scheme : choice]
 
 function apply() {
   if (theme === 'system') document.documentElement.removeAttribute('data-theme')

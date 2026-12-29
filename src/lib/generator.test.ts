@@ -112,3 +112,10 @@ describe('notesAfterEdit', () => {
     expect(notesAfterEdit([...notes]).map((n) => n.key)).toEqual(['gen.note.noFocus', 'gen.note.noMatch'])
   })
 })
+
+it('says so once when nothing in a selected category matches the focus, and adds general exercises instead', () => {
+  const pool = EXERCISES.filter((e) => e.category !== 'stretch' || !e.bodyAreas.some((a) => a === 'core' || a === 'full body'))
+  const r = generateSession({ minutes: 20, categories: ['stretch'], focus: ['core'], equipment: [], intensity: 'moderate', warmCool: false, seed: 1, pool })
+  expect(r.items.length).toBeGreaterThan(0)
+  expect(r.notes.filter((n) => n.key === 'gen.note.noFocus')).toEqual([{ key: 'gen.note.noFocus', params: { category: 'stretch' } }])
+})

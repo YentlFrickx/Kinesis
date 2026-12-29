@@ -96,20 +96,33 @@ export function Editor({ id }: { id: string }) {
       return { ...s, items }
     })
 
-  // Pointer drag (mouse, touch, pen) on the grip: the item follows the pointer by swapping live.
+  // Pointer drag (mouse, touch, pen) on the grip: the item follows the pointer by swapping live. The listeners are on the
+  // window: swapping moves the grip in the document, which releases pointer capture, so on the grip itself a quick drag
+  // lost the pointer and never saw it released (the next grip that was hovered then went on dragging).
   const onGripDown = (e: PointerEvent<HTMLButtonElement>, idx: number) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setDragging(idx)
-  }
-  const onGripMove = (e: PointerEvent<HTMLButtonElement>) => {
-    if (dragging === null || !listRef.current) return
-    const to = dropIndex(Array.from(listRef.current.children, (r) => r.getBoundingClientRect()), dragging, e.clientY)
-    if (to !== dragging) {
-      moveTo(dragging, to)
+    if (e.button !== 0 || dragging !== null) return
+    const { pointerId } = e
+    let at = idx
+    setDragging(at)
+    const move = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== pointerId || !listRef.current) return
+      const to = dropIndex(Array.from(listRef.current.children, (r) => r.getBoundingClientRect()), at, ev.clientY)
+      if (to === at) return
+      moveTo(at, to)
+      at = to
       setDragging(to)
     }
+    const end = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      setDragging(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
   }
-  const endDrag = () => setDragging(null)
   // Keyboard on the grip: arrows move, Home/End jump; the new position is announced via the toast region.
   const onGripKey = (e: KeyboardEvent<HTMLButtonElement>, idx: number, name: string) => {
     const last = session.items.length - 1
@@ -196,7 +209,7 @@ export function Editor({ id }: { id: string }) {
                   <span className="sr-only">{open ? t('editor.collapse') : t('editor.expand')}</span>
                 </button>
                 <button className="icon-btn grip" aria-label={t('editor.dragHandle', { name: ex.name })}
-                  onPointerDown={(e) => onGripDown(e, idx)} onPointerMove={onGripMove} onPointerUp={endDrag} onPointerCancel={endDrag}
+                  onPointerDown={(e) => onGripDown(e, idx)}
                   onKeyDown={(e) => onGripKey(e, idx, ex.name)}><Icon name="grip" size={20} /></button>
               </div>
               {open && <>
