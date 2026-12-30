@@ -113,11 +113,37 @@ describe('sound preferences', () => {
   })
 })
 
+describe('sound preferences without storage', () => {
+  it('still work until the app is closed', async () => {
+    const { getAutoReps, isMuted, setAutoReps, setMuted, speak } = await import('./cues')
+    const blocked = () => { throw new Error('blocked') }
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked })
+    expect([getAutoReps(), isMuted()]).toEqual([false, false])
+    setMuted(true)
+    setAutoReps(true)
+    expect([getAutoReps(), isMuted()]).toEqual([true, true])
+    expect(speak('Plank')).toBe(false)
+    setMuted(false)
+    expect(isMuted()).toBe(false)
+  })
+
+  it('are read from storage again once saving works', async () => {
+    const { isMuted, setMuted } = await import('./cues')
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('full') })
+    setMuted(true)
+    expect(isMuted()).toBe(true)
+    setItem.mockRestore()
+    setMuted(true)
+    localStorage.setItem('rw.muted', '0') // changed in another tab
+    expect(isMuted()).toBe(false)
+  })
+})
+
 describe('beeps', () => {
-  const stubAudio = (state = 'suspended') => {
+  const stubAudio = (state = 'running') => {
     const osc = { frequency: { value: 0 }, connect: (n: unknown) => n, start: vi.fn(), stop: vi.fn() }
     const gain = { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() }
-    const resume = vi.fn(() => Promise.reject(new Error('needs a user gesture')))
+    const resume = vi.fn<() => Promise<void>>(() => Promise.reject(new Error('needs a user gesture')))
     class FakeAudioContext {
       state = state
       currentTime = 1
@@ -130,15 +156,34 @@ describe('beeps', () => {
     return { osc, resume }
   }
 
-  it('play a short tone, waking a suspended audio context, and are silent when muted', async () => {
-    const { osc, resume } = stubAudio()
+  it('play a short tone, and are silent when muted', async () => {
+    const { osc } = stubAudio()
     const { beep, setMuted } = await import('./cues')
     beep(660, 200)
-    expect(resume).toHaveBeenCalled()
     expect(osc.frequency.value).toBe(660)
     expect(osc.stop).toHaveBeenCalledWith(1.2)
     setMuted(true)
     beep()
+    expect(osc.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('wait for a suspended audio context to wake up, and are dropped when that takes too long', async () => {
+    const { osc, resume } = stubAudio('suspended')
+    const waiting: (() => void)[] = []
+    resume.mockImplementation(() => new Promise((done) => { waiting.push(done) }))
+    const { LATE_BEEP_MS, beep, setMuted } = await import('./cues')
+    const wake = async () => { waiting.splice(0).forEach((done) => done()); await vi.advanceTimersByTimeAsync(0) }
+    beep()
+    beep()
+    vi.setSystemTime(LATE_BEEP_MS) // e.g. reloaded on the player: nothing sounds until the first tap
+    beep(660)
+    expect(osc.start).not.toHaveBeenCalled()
+    await wake()
+    expect(osc.start).toHaveBeenCalledTimes(1) // only the last one is still on time
+    expect(osc.frequency.value).toBe(660)
+    beep()
+    setMuted(true)
+    await wake()
     expect(osc.start).toHaveBeenCalledTimes(1)
   })
 

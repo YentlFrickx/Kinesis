@@ -240,6 +240,8 @@ test('the countdown beeps on a device without any voices', async ({ page }) => {
     const beeps: number[] = []
     Object.assign(window, { beeps })
     speechSynthesis.getVoices = () => []
+    // Without a tap the browser keeps audio suspended, and beeps then wait for it instead of starting.
+    Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'running' })
     const start = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (...args) { beeps.push(this.frequency.value); start.apply(this, args) }
   })
@@ -338,6 +340,35 @@ test('going back after a finished or ended session does not start it again', asy
   await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click()
   await expect(start).toBeVisible()
   await back()
+})
+
+test('an ended session is not saved again while the player closes', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start Hold', exact: true }).click()
+  await page.getByRole('button', { name: 'End session' }).click()
+  // `pagehide` saves the run, like the timers that may fire before the route changes.
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).evaluate((b) => {
+    (b as HTMLButtonElement).click()
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  await expect(page.getByRole('button', { name: 'Start Hold', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Continue/ })).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('rw.run.v1'))).toBeNull()
+})
+
+test('Undo does not disappear while it has focus', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  const undo = page.getByRole('button', { name: 'Undo' })
+  await undo.focus()
+  await page.clock.runFor(20_000)
+  await expect(undo).toBeFocused()
+  await undo.blur()
+  await page.clock.runFor(6500)
+  await expect(undo).toHaveCount(0)
 })
 
 test.describe('British browser', () => {

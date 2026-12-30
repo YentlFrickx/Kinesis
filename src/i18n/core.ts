@@ -11,7 +11,7 @@ export const LOCALE_INFO: Record<Locale, { native: string; tag: string }> = {
 export const DEFAULT_LOCALE: Locale = 'en'
 
 /** Base of a pluralised key: `sessions.summary` for `sessions.summary_one` / `_other`. */
-export type PluralKey = MessageKey extends infer K ? (K extends `${infer B}_${'one' | 'other'}` ? B : never) : never
+type PluralKey = MessageKey extends infer K ? (K extends `${infer B}_${'one' | 'other'}` ? B : never) : never
 /** Any key `t()` accepts. */
 export type TranslationKey = MessageKey | PluralKey
 

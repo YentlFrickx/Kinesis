@@ -6,7 +6,7 @@ const JOINTS = [
 ] as const
 
 export type Joint = (typeof JOINTS)[number]
-export type Point = readonly [number, number]
+type Point = readonly [number, number]
 export type Pose = Record<Joint, Point>
 
 /** [from, to] pairs drawn as limbs. The head is drawn as a circle. */
