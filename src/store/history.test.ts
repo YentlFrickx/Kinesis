@@ -45,6 +45,7 @@ describe('history store', () => {
       entries: [
         ok,
         { ...ok, id: 'b', sessionName: 42 },
+        { ...ok, id: 'e', completedAt: 1e20 }, // a finite number, but not a date
         { ...ok, id: 'c', items: 'oops', categories: { strength: '3', stretch: 2, bogus: 1 } },
         { ...ok, id: 'd', items: [{ exerciseId: 'plank', value: 30, sets: 2 }, null, { exerciseId: 'plank' }, { exerciseId: 'plank', value: 5, sets: 1, note: { x: 1 }, gear: 'toString' }, { exerciseId: 'plank', value: 5, sets: 1, note: ' 8 kg ', gear: 'band' }] },
         null,

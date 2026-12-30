@@ -25,6 +25,8 @@ const MAX_ENTRIES = 500
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 const clampInt = (n: number, min: number, max = Infinity) => Math.min(max, Math.max(min, Math.round(n)))
+/** A number that is also a date: a finite one can still be out of range, and was listed under "Invalid Date". */
+const isTime = (v: unknown) => typeof v === 'number' && !Number.isNaN(new Date(v).getTime())
 /** Widest value range: the exercise may be gone from the library, so whether this is seconds or reps is unknown. */
 const MAX_VALUE = Math.max(LIMITS.time.max, LIMITS.reps.max)
 
@@ -43,7 +45,7 @@ function cleanItem(i: unknown): WorkoutItem[] {
  */
 function cleanEntry(e: unknown): HistoryEntry | undefined {
   if (!isObject(e) || typeof e.id !== 'string' || typeof e.sessionId !== 'string' || typeof e.sessionName !== 'string') return undefined
-  if (!Number.isFinite(e.completedAt) || !Number.isFinite(e.durationSec)) return undefined
+  if (!isTime(e.completedAt) || !Number.isFinite(e.durationSec)) return undefined
   const { id, sessionId, sessionName, completedAt, durationSec, categories, items } = e as unknown as HistoryEntry
   const counts = isObject(categories)
     ? Object.fromEntries(CATEGORIES.flatMap((c) => (Number.isFinite(categories[c]) ? [[c, clampInt(categories[c]!, 0)]] : [])))

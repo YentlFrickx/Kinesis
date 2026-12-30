@@ -6,38 +6,47 @@ import { pickVoice, scheduleCue, voicesFor, type CuePriority } from './voice'
 const MUTE_KEY = 'rw.muted'
 const AUTO_REPS_KEY = 'rw.autoReps'
 
-/** Auto-advance rep steps at SECONDS_PER_REP (off by default: tap "Done" instead). */
-export const getAutoReps = (): boolean => {
-  try { return localStorage.getItem(AUTO_REPS_KEY) === '1' } catch { return false }
-}
-export const setAutoReps = (on: boolean) => {
-  try { localStorage.setItem(AUTO_REPS_KEY, on ? '1' : '0') } catch { /* ignore */ }
+/** An on/off preference. When it cannot be saved (storage blocked or full) it still holds until the app is closed. */
+function storedFlag(key: string) {
+  let unsaved: boolean | undefined
+  return {
+    get(): boolean {
+      if (unsaved !== undefined) return unsaved
+      try { return localStorage.getItem(key) === '1' } catch { return false }
+    },
+    set(on: boolean) {
+      try {
+        localStorage.setItem(key, on ? '1' : '0')
+        unsaved = undefined
+      } catch {
+        unsaved = on
+      }
+    },
+  }
 }
 
-export const isMuted = (): boolean => {
-  try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
-}
+const autoReps = storedFlag(AUTO_REPS_KEY)
+/** Auto-advance rep steps at SECONDS_PER_REP (off by default: tap "Done" instead). */
+export const getAutoReps = autoReps.get
+export const setAutoReps = autoReps.set
+
+const muted = storedFlag(MUTE_KEY)
+export const isMuted = muted.get
 export const setMuted = (m: boolean) => {
-  try { localStorage.setItem(MUTE_KEY, m ? '1' : '0') } catch { /* ignore */ }
+  muted.set(m)
   if (m) stopSpeaking()
 }
 
 let ctx: AudioContext | null = null
 function audio(): AudioContext | null {
   try {
-    ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
-    // Not only 'suspended': iOS reports 'interrupted' after a call or a locked screen, and stayed silent from then on.
-    if (ctx.state !== 'running') void ctx.resume().catch(() => {}) // refused without a user gesture
-    return ctx
+    return (ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)())
   } catch {
     return null
   }
 }
 
-export function beep(freq = 880, ms = 120) {
-  if (isMuted()) return
-  const a = audio()
-  if (!a) return
+function tone(a: AudioContext, freq: number, ms: number) {
   const osc = a.createOscillator()
   const gain = a.createGain()
   osc.frequency.value = freq
@@ -46,6 +55,20 @@ export function beep(freq = 880, ms = 120) {
   osc.connect(gain).connect(a.destination)
   osc.start()
   osc.stop(a.currentTime + ms / 1000)
+}
+
+/** A beep that has to wait longer than this for the audio to wake up is dropped. */
+export const LATE_BEEP_MS = 500
+
+export function beep(freq = 880, ms = 120) {
+  if (isMuted()) return
+  const a = audio()
+  if (!a) return
+  // Not only 'suspended': iOS reports 'interrupted' after a call or a locked screen, and stayed silent from then on.
+  if (a.state === 'running') return tone(a, freq, ms)
+  // The clock of a context that is not running stands still: tones started on it all sounded together once it woke up.
+  const asked = Date.now()
+  a.resume().then(() => { if (!isMuted() && Date.now() - asked < LATE_BEEP_MS) tone(a, freq, ms) }).catch(() => {}) // refused without a user gesture
 }
 
 export const speechSupported = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
@@ -157,7 +180,7 @@ let primed = false
 function primeSpeech() {
   if (primed) return
   primed = true
-  audio()
+  void audio()?.resume().catch(() => {})
   if (!speechSupported()) return
   try {
     const u = new SpeechSynthesisUtterance(' ')

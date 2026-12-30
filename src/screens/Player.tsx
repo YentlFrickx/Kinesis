@@ -7,6 +7,7 @@ import { announce, announcesTimeLeft } from '../player/announce'
 import { beep, canSpeak, getAutoReps, isMuted, setAutoReps, setMuted, speak, stopSpeaking, vibrate } from '../player/cues'
 import { getSpeechSettings } from '../player/speechSettings'
 import { useVoices } from '../player/useVoices'
+import { holdWakeLock } from '../player/wakeLock'
 import { speaksCountdownOn, speaksReps } from '../player/voice'
 import { LOCALE_INFO, sessionLabel, useLocale, useLocalize, useT } from '../i18n'
 import { activeTime, advance, buildSteps, goTo, initState, next, prev, resumeState, SECONDS_PER_REP, type RunState } from '../player/engine'
@@ -28,28 +29,6 @@ import { noteText, snapshotItems, workoutText } from '../lib/workoutText'
 type T = ReturnType<typeof useT>
 
 const sideLabel = (s: 'left' | 'right' | null, t: T) => (s ? t(`side.${s}`) : '')
-
-function useWakeLock(active: boolean) {
-  useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return
-    let lock: WakeLockSentinel | null = null
-    let done = false
-    // The browser drops the lock when the page is hidden, so it is re-requested on return. A request that
-    // resolves after cleanup (session finished or player closed meanwhile) is released straight away.
-    const acquire = () => {
-      if (lock && !lock.released) return
-      navigator.wakeLock.request('screen').then((l) => { if (done) void l.release(); else lock = l }).catch(() => {})
-    }
-    acquire()
-    const onVis = () => { if (document.visibilityState === 'visible') acquire() }
-    document.addEventListener('visibilitychange', onVis)
-    return () => {
-      done = true
-      document.removeEventListener('visibilitychange', onVis)
-      void lock?.release()
-    }
-  }, [active])
-}
 
 /** Back to the sessions. The player leaves the browser history: Back would otherwise start the finished or ended session again. */
 const leave = () => go('/', { replace: true })
@@ -91,15 +70,17 @@ export function Player({ id }: { id: string }) {
   const held = paused && Number.isFinite(state.remainingMs)
   const nav = (fn: () => void) => { interrupt.current = true; fn() }
 
-  useWakeLock(!state.finished)
+  useEffect(() => (state.finished ? undefined : holdWakeLock()), [state.finished])
 
   // Persist the run so a reload or OS kill can be resumed: on every step change, on pause/resume (so the
   // remaining time is exact), periodically, and when hidden. A restored run always starts paused.
   const snap = useRef(state)
   snap.current = state
+  // The player stays mounted for a moment after "End session": a save in between brought the ended run back.
+  const ended = useRef(false)
   const persist = useCallback(() => {
     const st = snap.current
-    if (!session || st.finished || steps.length === 0) return
+    if (!session || ended.current || st.finished || steps.length === 0) return
     saveRun({
       sessionId: session.id, signature: sessionSignature(session), index: st.index,
       remainingMs: Number.isFinite(st.remainingMs) ? st.remainingMs : null,
@@ -374,7 +355,7 @@ export function Player({ id }: { id: string }) {
         <Sheet title={t('player.quitTitle')} onClose={() => setSheet(null)}>
           <p className="meta">{t('player.quitBody')}</p>
           <button className="btn primary" onClick={() => setSheet(null)}>{t('player.keepGoing')}</button>
-          <button className="btn" onClick={() => { clearRun(); leave() }}>{t('player.end')}</button>
+          <button className="btn" onClick={() => { ended.current = true; clearRun(); leave() }}>{t('player.end')}</button>
         </Sheet>
       )}
       {sheet === 'settings' && (

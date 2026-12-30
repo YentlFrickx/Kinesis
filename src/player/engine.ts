@@ -4,10 +4,10 @@ import type { Exercise, Session } from '../data/types'
 export const SWITCH_SECONDS = 5
 export const SECONDS_PER_REP = 3
 
-export type Side = 'left' | 'right'
+type Side = 'left' | 'right'
 type RestReason = 'start' | 'set' | 'switch' | 'exercise'
 
-export interface WorkStep {
+interface WorkStep {
   kind: 'work'
   exercise: Exercise
   mode: 'time' | 'reps'
@@ -18,7 +18,7 @@ export interface WorkStep {
   itemIndex: number
 }
 
-export interface RestStep {
+interface RestStep {
   kind: 'rest'
   reason: RestReason
   seconds: number
