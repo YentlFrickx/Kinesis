@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES } from '../data/exercises'
-import { DEFAULT_FILTERS, activeFilterCount, filterExercises, recentExerciseIds, type FilterContext } from './exerciseFilter'
+import { DEFAULT_FILTERS, activeFilterCount, filterExercises, missingEquipmentCount, recentExerciseIds, type FilterContext } from './exerciseFilter'
 
 const ctx: FilterContext = {
   favorites: new Set(), recent: new Set(), inSession: new Set(), have: ['dumbbell', 'band'], areaLabel: (a) => a,
@@ -78,5 +78,22 @@ describe('helpers', () => {
   it('collects recent exercise ids', () => {
     const ids = recentExerciseIds([{ items: [{ exerciseId: 'a' }] }, {}, { items: [{ exerciseId: 'b' }] }], 2)
     expect([...ids]).toEqual(['a'])
+  })
+})
+
+describe('missingEquipmentCount', () => {
+  const count = (patch = {}, have: FilterContext['have'] = []) =>
+    missingEquipmentCount(EXERCISES, { ...DEFAULT_FILTERS, ...patch }, { ...ctx, have })
+
+  it('counts what "only my equipment" leaves out, whether or not that is on', () => {
+    const left = EXERCISES.length - run({}, { have: [] }).length
+    expect(left).toBeGreaterThan(0)
+    expect(count()).toBe(left)
+    expect(count({ onlyMyEquipment: false })).toBe(left)
+    expect(count({}, ['dumbbell', 'band'])).toBe(0)
+  })
+  it('ignores exercises that the other filters drop anyway', () => {
+    expect(count({ query: 'goblet' })).toBe(1)
+    expect(count({ equipment: ['none'] })).toBe(0)
   })
 })

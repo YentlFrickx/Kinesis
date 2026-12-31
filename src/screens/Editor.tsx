@@ -7,6 +7,7 @@ import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
 import { dropIndex } from '../lib/dropIndex'
+import { focusNth } from '../lib/focusNth'
 import { go } from '../lib/router'
 import { stepValue } from '../lib/stepper'
 import { buildSteps, estimateSeconds } from '../player/engine'
@@ -16,8 +17,10 @@ import { fillBlankName, getSession, updateSession, useSessions } from '../store/
 import { showToast } from '../store/toast'
 import { ExerciseBrowser } from './ExerciseBrowser'
 
-function Stepper({ label, value, min, max, step, suffix, onChange }: {
-  label: string; value: number; min: number; max: number; step: number; suffix?: string
+function Stepper({ label, value, min, max, step, seconds = false, onChange }: {
+  label: string; value: number; min: number; max: number; step: number
+  /** Show the value with the unit for seconds. */
+  seconds?: boolean
   onChange: (v: number) => void
 }) {
   const t = useT()
@@ -25,7 +28,7 @@ function Stepper({ label, value, min, max, step, suffix, onChange }: {
   return (
     <div className="stepper" role="group" aria-label={label}>
       <button className="btn small" onClick={() => move(-1)} disabled={value <= min} aria-label={t('editor.decrease', { label })}><Icon name="minus" size={16} /></button>
-      <span className="stepper-val">{value}{suffix}</span>
+      <span className="stepper-val">{seconds ? t('unit.seconds', { n: value }) : value}</span>
       <button className="btn small" onClick={() => move(1)} disabled={value >= max} aria-label={t('editor.increase', { label })}><Icon name="plus" size={16} /></button>
     </div>
   )
@@ -88,6 +91,7 @@ export function Editor({ id }: { id: string }) {
         items.splice(Math.min(idx, items.length), 0, removed)
         return { ...s, items }
       }))
+    focusNth(listRef.current, '.item-toggle', idx, addButton.current)
   }
   const duplicateItem = (idx: number) =>
     patch((s) => {
@@ -133,7 +137,7 @@ export function Editor({ id }: { id: string }) {
     if (clamped === idx) return
     moveTo(idx, clamped)
     showToast(t('editor.moved', { name, pos: clamped + 1, total: last + 1 }))
-    requestAnimationFrame(() => listRef.current?.children[clamped]?.querySelector<HTMLElement>('.grip')?.focus())
+    focusNth(listRef.current, '.grip', clamped)
   }
   const add = (e: Exercise) =>
     patch((s) => ({ ...s, items: [...s.items, { exerciseId: e.id, value: e.defaultValue, sets: e.defaultSets }] }))
@@ -174,12 +178,12 @@ export function Editor({ id }: { id: string }) {
       <div className="card rest-settings">
         <div>
           <span className="meta">{t('editor.restSets')}</span>
-          <Stepper label={t('editor.restSetsAria')} value={session.defaultSetRestSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} suffix="s"
+          <Stepper label={t('editor.restSetsAria')} value={session.defaultSetRestSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
             onChange={(v) => patch((s) => ({ ...s, defaultSetRestSec: v }))} />
         </div>
         <div>
           <span className="meta">{t('editor.restExercises')}</span>
-          <Stepper label={t('editor.restExercisesAria')} value={session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} suffix="s"
+          <Stepper label={t('editor.restExercisesAria')} value={session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
             onChange={(v) => patch((s) => ({ ...s, defaultTransitionSec: v }))} />
         </div>
       </div>
@@ -206,7 +210,6 @@ export function Editor({ id }: { id: string }) {
                     <span className="meta">{describe(ex.mode, item.value, item.sets, ex.perSide)}</span>
                   </span>
                   <span className="fold" aria-hidden="true"><Icon name="chev" size={18} /></span>
-                  <span className="sr-only">{open ? t('editor.collapse') : t('editor.expand')}</span>
                 </button>
                 <button className="icon-btn grip" aria-label={t('editor.dragHandle', { name: ex.name })}
                   onPointerDown={(e) => onGripDown(e, idx)}
@@ -225,7 +228,7 @@ export function Editor({ id }: { id: string }) {
                 </div>
                 {idx < session.items.length - 1 && <div>
                   <span className="meta">{t('editor.restAfter')}</span>
-                  <Stepper label={`${ex.name} ${t('editor.restAfterAria')}`} value={item.restAfterSec ?? session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} suffix="s"
+                  <Stepper label={`${ex.name} ${t('editor.restAfterAria')}`} value={item.restAfterSec ?? session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
                     onChange={(v) => setItem(idx, { restAfterSec: v })} />
                   {item.restAfterSec !== undefined && (
                     <button className="link tiny" onClick={() => setItem(idx, { restAfterSec: undefined })}>{t('common.reset')}</button>
@@ -244,8 +247,8 @@ export function Editor({ id }: { id: string }) {
                 onChange={(e) => setItem(idx, { note: e.target.value || undefined })} />
               <Tips exercise={ex} />
               <div className="item-actions">
-                <button className="link tiny" onClick={() => duplicateItem(idx)}>{t('editor.duplicateItem')}</button>
-                <button className="link danger tiny" onClick={() => remove(idx, ex.name)}>{t('common.remove')}</button>
+                <button className="link tiny" aria-label={t('editor.duplicateAria', { name: ex.name })} onClick={() => duplicateItem(idx)}>{t('common.duplicate')}</button>
+                <button className="link danger tiny" aria-label={t('editor.removeAria', { name: ex.name })} onClick={() => remove(idx, ex.name)}>{t('common.remove')}</button>
               </div>
               </>}
             </li>

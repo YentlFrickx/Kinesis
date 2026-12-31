@@ -361,7 +361,7 @@ test('Undo does not disappear while it has focus', async ({ page }) => {
   await page.clock.install()
   await page.addInitScript(seed([hold]))
   await page.goto('/#/session/hold')
-  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove Plank', exact: true }).click()
   const undo = page.getByRole('button', { name: 'Undo' })
   await undo.focus()
   await page.clock.runFor(20_000)
@@ -369,6 +369,80 @@ test('Undo does not disappear while it has focus', async ({ page }) => {
   await undo.blur()
   await page.clock.runFor(6500)
   await expect(undo).toHaveCount(0)
+})
+
+test('focus stays in the list after removing a row', async ({ page }) => {
+  const items = ['forearm-plank', 'push-up'].map((exerciseId, n) => ({ id: `i${n}`, exerciseId, value: 10, sets: 1 }))
+  await page.addInitScript(seed([{ ...hold, items }, { ...hold, id: 'two', name: 'Two' }]))
+  await page.addInitScript(() => localStorage.setItem('rw.history.v1', JSON.stringify({ version: 1, entries: ['Newer', 'Older'].map((sessionName, n) => (
+    { id: `h${n}`, sessionId: 's', sessionName, completedAt: Date.now() - n * 60_000, durationSec: 60 })) })))
+
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: 'Remove Plank' }).click()
+  await expect(page.locator('.item-toggle')).toBeFocused() // the push-up that took its place
+  await page.getByRole('button', { name: 'Remove Push-up' }).click()
+  await expect(page.getByRole('button', { name: '+ Add exercises' })).toBeFocused()
+
+  await page.goto('/#/history')
+  await page.getByRole('button', { name: 'Remove Newer from history' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Older from history' })).toBeFocused()
+  await page.getByRole('button', { name: 'Clear history' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear history' }).click()
+  await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeFocused()
+
+  await page.goto('/#/')
+  for (const name of ['Hold', 'Two']) {
+    await page.getByRole('button', { name: `More for ${name}` }).click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete session' }).click()
+    await expect(page.getByRole('button', { name: name === 'Hold' ? 'More for Two' : 'New', exact: true })).toBeFocused()
+  }
+})
+
+test('focus stays in the generated list after swapping or removing an exercise', async ({ page }) => {
+  await page.goto('/#/generate')
+  const swap = page.getByRole('button', { name: /^Swap / })
+  const names = page.locator('.item strong')
+  const before = await names.nth(1).textContent()
+  await swap.nth(1).click()
+  await expect(names.nth(1)).not.toHaveText(before!)
+  await expect(swap.nth(1)).toBeFocused()
+  await page.locator('.item').first().getByRole('button', { name: /^Remove / }).click()
+  await expect(swap.first()).toBeFocused()
+})
+
+test('disabled icon buttons and menu options look disabled', async ({ page }) => {
+  await page.addInitScript(seed([{ ...hold, items: [] }]))
+  await page.goto('/')
+  const start = page.getByRole('button', { name: 'Start Hold', exact: true })
+  await expect(start).toBeDisabled()
+  await expect(start).toHaveCSS('opacity', '0.4')
+  await page.getByRole('button', { name: 'More for Hold' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete session' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('button', { name: 'Export' })).toHaveCSS('opacity', '0.4') // nothing to back up
+})
+
+test('the hidden-equipment note only counts exercises that match the search', async ({ page }) => {
+  await page.goto('/#/library')
+  const search = page.getByLabel('Search exercises')
+  await search.fill('goblet')
+  await expect(page.getByText('1 exercise hidden')).toBeVisible()
+  await page.getByRole('button', { name: 'Show all', exact: true }).click()
+  await expect(page.locator('.ex-card')).toHaveCount(1)
+  const star = page.getByRole('button', { name: /^Mark .* as favourite$/ })
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true') // the label stays: "remove …, pressed" said the opposite
+  await search.fill('child')
+  await expect(page.getByText('need equipment you have not selected')).toHaveCount(0)
+})
+
+test('the editor writes seconds the way the language does', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.addInitScript(() => localStorage.setItem('rw.lang.v1', 'nl'))
+  await page.goto('/#/session/hold')
+  await expect(page.locator('.rest-settings .stepper-val').first()).toHaveText('0 s')
 })
 
 test.describe('British browser', () => {

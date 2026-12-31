@@ -72,6 +72,10 @@ export function filterExercises(list: readonly Exercise[], f: ExerciseFilters, c
   return out
 }
 
+/** How many exercises match everything else but need equipment the user has not selected. */
+export const missingEquipmentCount = (list: readonly Exercise[], f: ExerciseFilters, ctx: FilterContext): number =>
+  filterExercises(list, { ...f, onlyMyEquipment: false }, ctx).filter((e) => !canDo(e, ctx.have)).length
+
 /** Number of active filters (sort and the "only my equipment" default are not counted). */
 export const activeFilterCount = (f: ExerciseFilters) =>
   (f.query.trim() ? 1 : 0) + f.categories.length + f.areas.length + f.equipment.length +

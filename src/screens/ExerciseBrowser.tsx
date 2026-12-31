@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Figure } from '../animation/Figure'
-import { EXERCISES, canDo } from '../data/exercises'
-import { BODY_AREAS, CATEGORIES, EQUIPMENT, type Exercise } from '../data/types'
+import { EXERCISES } from '../data/exercises'
+import { BODY_AREAS, CATEGORIES, EQUIPMENT, type BodyArea, type Exercise } from '../data/types'
 import { useLocalize, useT } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
 import { describe } from '../lib/format'
 import { toggleIn } from '../lib/list'
-import { DEFAULT_FILTERS, activeFilterCount, filterExercises, recentExerciseIds, type ExerciseFilters, type SortKey } from '../lib/exerciseFilter'
+import { DEFAULT_FILTERS, activeFilterCount, filterExercises, missingEquipmentCount, recentExerciseIds, type ExerciseFilters, type SortKey } from '../lib/exerciseFilter'
 import { toggleEquipment, useOwnedEquipment } from '../store/equipment'
 import { toggleFavorite, useFavorites } from '../store/favorites'
 import { useHistory } from '../store/history'
@@ -44,14 +44,15 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   const f = useMemo(() => (picker || !filters.notInSession ? filters : { ...filters, notInSession: false }), [picker, filters])
   const showAll = !f.onlyMyEquipment
 
-  const list = useMemo(
-    () => filterExercises(EXERCISES.map(lx), f, {
-      favorites: favSet, recent: recentExerciseIds(history), inSession: inSession ?? new Set(), have,
-      areaLabel: (a) => t(`area.${a}`),
-    }),
-    [lx, f, favSet, history, inSession, have, t],
-  )
-  const hidden = useMemo(() => EXERCISES.filter((e) => !canDo(e, have)).length, [have])
+  // `needGear` only counts exercises the other filters let through: "20 hidden" was no help when none of them matched the search.
+  const { list, needGear } = useMemo(() => {
+    const all = EXERCISES.map(lx)
+    const ctx = {
+      favorites: favSet, recent: recentExerciseIds(history), inSession: inSession ?? new Set<string>(), have,
+      areaLabel: (a: BodyArea) => t(`area.${a}`),
+    }
+    return { list: filterExercises(all, f, ctx), needGear: missingEquipmentCount(all, f, ctx) }
+  }, [lx, f, favSet, history, inSession, have, t])
   const reset = () => setFilters({ ...DEFAULT_FILTERS, sort: f.sort, onlyMyEquipment: f.onlyMyEquipment })
 
   const needLabel = (x: 'none' | (typeof EQUIPMENT)[number]) => (x === 'none' ? t('browser.needsNone') : t(`equipment.${x}`))
@@ -139,9 +140,9 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
         </div>
       )}
       <p className="meta" aria-live="polite">{t('browser.count', { count: list.length })}</p>
-      {hidden > 0 && (
+      {needGear > 0 && (
         <p className="gear-note">
-          {showAll ? t('browser.showingAll') : t('browser.hidden', { count: hidden })}{' '}
+          {showAll ? t('browser.showingAll') : t('browser.hidden', { count: needGear })}{' '}
           <button className="link" onClick={() => setFilters({ onlyMyEquipment: showAll })}>{showAll ? t('browser.hide') : t('browser.showAll')}</button>
         </p>
       )}
@@ -166,7 +167,7 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
                   </span>
                 </button>
                 <button className="btn small" aria-pressed={favSet.has(e.id)} onClick={() => toggleFavorite(e.id)}
-                  aria-label={t(favSet.has(e.id) ? 'browser.unfavorite' : 'browser.favorite', { name: e.name })}>
+                  aria-label={t('browser.favorite', { name: e.name })}>
                   <Icon name="star" size={16} />
                 </button>
                 {onAdd && (
