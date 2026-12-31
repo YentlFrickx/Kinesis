@@ -328,7 +328,7 @@ export function Player({ id }: { id: string }) {
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
       {reducedMotion && (
-        <button className="btn" aria-pressed={animate} onClick={() => setAnimate((a) => !a)}>
+        <button className="btn" onClick={() => setAnimate((a) => !a)}>
           <Icon name={animate ? 'pause' : 'play'} size={18} />{t(animate ? 'player.animateStop' : 'player.animate')}
         </button>
       )}

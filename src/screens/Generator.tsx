@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
 import { EXERCISE_MAP } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, MAX_NAME_LENGTH, type BodyArea, type Category, type SessionItem } from '../data/types'
 import { INTENSITIES, estimateItems, generateSession, nameMinutes, notesAfterEdit, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
 import { describe, formatDuration } from '../lib/format'
+import { focusNth } from '../lib/focusNth'
 import { toggleIn } from '../lib/list'
 import { missingCategories, weeklyBalance } from '../lib/progress'
 import { useToday } from '../lib/today'
@@ -43,10 +44,14 @@ export function Generator() {
 
   const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setEdited(null) }
   const regenerate = () => { setSeed(newSeed()); setEdited(null) }
-  const remove = (idx: number) => setEdited(items.filter((_, i) => i !== idx))
+  // Swapping replaces the row as well, so both need to put the focus back in the list.
+  const listRef = useRef<HTMLOListElement>(null)
+  const regenerateButton = useRef<HTMLButtonElement>(null)
+  const edit = (next: SessionItem[], idx: number) => { setEdited(next); focusNth(listRef.current, '.swap', idx, regenerateButton.current) }
+  const remove = (idx: number) => edit(items.filter((_, i) => i !== idx), idx)
   const swap = (idx: number) => {
     const rep = replacementFor(items, idx, { equipment: owned, focus, intensity, seed: newSeed() })
-    if (rep) setEdited(items.map((it, i) => (i === idx ? rep : it)))
+    if (rep) edit(items.map((it, i) => (i === idx ? rep : it)), idx)
     else {
       const category = EXERCISE_MAP.get(items[idx].exerciseId)?.category
       if (category) showToast(t('gen.noSwap', { category: t(`category.${category}`).toLowerCase() }))
@@ -115,7 +120,7 @@ export function Generator() {
       <h2 className="meta">{t('gen.preview', { duration: formatDuration(seconds) })}</h2>
       {notes.map((n, i) => <p key={`${n.key}-${i}`} className="meta" role="status">{t(n.key, n.params && 'category' in n.params ? { category: t(`category.${n.params.category as Category}`).toLowerCase() } : n.params)}</p>)}
       {items.length === 0 && <p className="empty">{t('gen.nothing')}</p>}
-      <ol className="items">
+      <ol className="items" ref={listRef}>
         {items.map((item, idx) => {
           const raw = EXERCISE_MAP.get(item.exerciseId)
           if (!raw) return null
@@ -129,15 +134,15 @@ export function Generator() {
                   <span className="meta">{t(`category.${ex.category}`)} · {describe(ex.mode, item.value, item.sets, ex.perSide)}</span>
                 </div>
               </div>
-              <button className="link tiny" onClick={() => swap(idx)}>{t('gen.swap')}</button>{' '}
-              <button className="link danger tiny" onClick={() => remove(idx)}>{t('common.remove')}</button>
+              <button className="link tiny swap" aria-label={t('gen.swapAria', { name: ex.name })} onClick={() => swap(idx)}>{t('gen.swap')}</button>{' '}
+              <button className="link danger tiny" aria-label={t('editor.removeAria', { name: ex.name })} onClick={() => remove(idx)}>{t('common.remove')}</button>
             </li>
           )
         })}
       </ol>
 
       <div className="bar">
-        <button className="btn" onClick={regenerate}><Icon name="refresh" size={16} />{t('gen.regenerate')}</button>
+        <button className="btn" ref={regenerateButton} onClick={regenerate}><Icon name="refresh" size={16} />{t('gen.regenerate')}</button>
         <button className="btn primary" disabled={items.length === 0} onClick={save}>{t('gen.save')}</button>
       </div>
     </div>

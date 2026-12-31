@@ -1,10 +1,11 @@
 import { Icon } from '../components/Icon'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { copyText } from '../lib/clipboard'
+import { focusNth } from '../lib/focusNth'
 import { workoutText } from '../lib/workoutText'
 import { getSession } from '../store/sessions'
 import { Sheet } from '../components/Sheet'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Balance } from '../components/Balance'
 import { GoalRing } from '../components/GoalRing'
 import { Heatmap } from '../components/Heatmap'
@@ -33,6 +34,9 @@ export function History() {
   const lx = useLocalize()
   const [confirmClear, setConfirmClear] = useState(false)
   const entries = useHistory()
+  const page = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const focusEntry = (index: number) => focusNth(page.current, '.remove-entry', index, heading.current)
   const unlocked = useUnlocked()
   const now = useToday()
   // Entries recorded before items were stored fall back to the session as it is now (if it still exists).
@@ -46,6 +50,7 @@ export function History() {
     const snapshot = getHistory()
     deleteEntry(e.id)
     showToast(t('history.removed', { name: sessionLabel(e.sessionId, e.sessionName) }), () => restoreHistory(snapshot))
+    focusEntry(snapshot.indexOf(e))
   }
   const totalSec = entries.reduce((n, e) => n + e.durationSec, 0)
 
@@ -58,8 +63,8 @@ export function History() {
   }
 
   return (
-    <div>
-      <h1>{t('history.title')}</h1>
+    <div ref={page}>
+      <h1 ref={heading} tabIndex={-1}>{t('history.title')}</h1>
       <GoalRing editable />
       <Balance />
       <h2 className="meta">{t('history.last12')}</h2>
@@ -98,7 +103,7 @@ export function History() {
                       {items(e) && (
                         <button className="btn small" onClick={() => copy(e)} aria-label={t('share.copyAria', { name: sessionLabel(e.sessionId, e.sessionName) })}><Icon name="copy" size={16} />{t('common.copy')}</button>
                       )}
-                      <button className="btn small danger" onClick={() => remove(e)} aria-label={t('history.removeAria', { name: sessionLabel(e.sessionId, e.sessionName) })}>{t('common.remove')}</button>
+                      <button className="btn small danger remove-entry" onClick={() => remove(e)} aria-label={t('history.removeAria', { name: sessionLabel(e.sessionId, e.sessionName) })}>{t('common.remove')}</button>
                       </div>
                     </div>
                   </li>
@@ -119,7 +124,8 @@ export function History() {
             const snapshot = getHistory()
             clearHistory()
             showToast(t('history.cleared'), () => restoreHistory(snapshot))
-            setConfirmClear(false) }}>{t('history.clear')}</button>
+            setConfirmClear(false)
+            focusEntry(0) }}>{t('history.clear')}</button>
         </Sheet>
       )}
     </div>

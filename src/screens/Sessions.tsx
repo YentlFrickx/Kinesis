@@ -7,6 +7,7 @@ import { EXERCISE_MAP, withGear } from '../data/exercises'
 import type { Session } from '../data/types'
 import { formatDate, formatDuration, weekdayLetters } from '../lib/format'
 import { sessionLabel, useLocalize, useT } from '../i18n'
+import { focusNth } from '../lib/focusNth'
 import { weekDays } from '../lib/progress'
 import { useToday } from '../lib/today'
 import { go } from '../lib/router'
@@ -41,6 +42,8 @@ export function Sessions() {
   const sessions = useSessions()
   const history = useHistory()
   const fileRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const newButton = useRef<HTMLButtonElement>(null)
   const [msg, setMsg] = useState('')
   const [sheet, setSheet] = useState<Sheeted>(null)
   const now = useToday()
@@ -123,12 +126,12 @@ export function Sessions() {
 
       <div className="sec">
         <h2>{t('sessions.yours')}</h2>
-        <button className="chip-btn" onClick={() => go(`/session/${createSession().id}`)}><Icon name="plus" size={16} />{t('common.new')}</button>
+        <button className="chip-btn" ref={newButton} onClick={() => go(`/session/${createSession().id}`)}><Icon name="plus" size={16} />{t('common.new')}</button>
       </div>
       {sessions.length === 0 && (
         <p className="empty">{t('sessions.empty')}</p>
       )}
-      <ul className="session-list">
+      <ul className="session-list" ref={listRef}>
         {sessions.map((s) => {
           const { steps, text, need, first } = summaries.get(s.id)!
           const ex = first && lx(first)
@@ -142,7 +145,7 @@ export function Sessions() {
                 <div className="meta">{text}</div>
                 {need && <div className="gear-note">{need}</div>}
               </div>
-              <button className="icon-btn" aria-label={t('sessions.moreFor', { name: sessionLabel(s.id, s.name) })} onClick={() => setSheet({ kind: 'menu', id: s.id })}><Icon name="more" /></button>
+              <button className="icon-btn more" aria-label={t('sessions.moreFor', { name: sessionLabel(s.id, s.name) })} onClick={() => setSheet({ kind: 'menu', id: s.id })}><Icon name="more" /></button>
               <button className="icon-btn fill" aria-label={t('sessions.startNamed', { name: sessionLabel(s.id, s.name) })} disabled={steps.length === 0} onClick={() => startSession(s.id)}><Icon name="play" size={18} /></button>
             </li>
           )
@@ -175,7 +178,8 @@ export function Sessions() {
             const at = sessionIndex(target.id)
             deleteSession(target.id)
             showToast(t('sessions.deleted', { name: sessionLabel(snapshot.id, snapshot.name) }), () => restoreSession(snapshot, at))
-            close() }}>{t('sessions.deleteConfirm')}</button>
+            close()
+            focusNth(listRef.current, '.more', at, newButton.current) }}>{t('sessions.deleteConfirm')}</button>
         </Sheet>
       )}
     </div>
