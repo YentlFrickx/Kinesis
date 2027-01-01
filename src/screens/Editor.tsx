@@ -231,7 +231,10 @@ export function Editor({ id }: { id: string }) {
                   <Stepper label={`${ex.name} ${t('editor.restAfterAria')}`} value={item.restAfterSec ?? session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
                     onChange={(v) => setItem(idx, { restAfterSec: v })} />
                   {item.restAfterSec !== undefined && (
-                    <button className="link tiny" onClick={() => setItem(idx, { restAfterSec: undefined })}>{t('common.reset')}</button>
+                    <button className="link tiny" onClick={(e) => {
+                      setItem(idx, { restAfterSec: undefined })
+                      focusNth(e.currentTarget.parentElement, 'button:not(:disabled)', 0) // this link disappears: on to the stepper
+                    }}>{t('common.reset')}</button>
                   )}
                 </div>}
               </div>

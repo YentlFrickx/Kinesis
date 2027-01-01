@@ -181,6 +181,7 @@ export const nl: Partial<Record<MessageKey, string>> = {
   'browser.showAll': 'Toon alles',
   'browser.noMatch': 'Geen oefeningen gevonden.',
   'browser.add': '{name} toevoegen',
+  'browser.addAgain': '{name} nog eens toevoegen ({n} in deze sessie)',
   'browser.addCount': 'Toevoegen ({n})',
   'browser.title': 'Oefeningen',
   'browser.noFavorites': 'Nog geen favorieten. Tik op de ster bij een oefening om er een toe te voegen.',

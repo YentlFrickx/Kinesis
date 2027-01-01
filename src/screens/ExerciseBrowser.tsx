@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Figure } from '../animation/Figure'
 import { EXERCISES } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, type BodyArea, type Exercise } from '../data/types'
@@ -6,6 +6,7 @@ import { useLocalize, useT } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Tips } from '../components/Tips'
 import { describe } from '../lib/format'
+import { focusNth } from '../lib/focusNth'
 import { toggleIn } from '../lib/list'
 import { DEFAULT_FILTERS, activeFilterCount, filterExercises, missingEquipmentCount, recentExerciseIds, type ExerciseFilters, type SortKey } from '../lib/exerciseFilter'
 import { toggleEquipment, useOwnedEquipment } from '../store/equipment'
@@ -16,6 +17,7 @@ const SORTS: SortKey[] = ['az', 'category', 'area']
 
 /** Filters outlive the component so they persist while the editor's picker is closed and reopened. */
 let savedFilters: ExerciseFilters = DEFAULT_FILTERS
+const saveFilters = (patch: Partial<ExerciseFilters>) => (savedFilters = { ...savedFilters, ...patch })
 
 interface Props {
   /** When set, each card gets an "Add" button (picker mode). */
@@ -29,10 +31,7 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   const t = useT()
   const lx = useLocalize()
   const [filters, setFiltersState] = useState(savedFilters)
-  const setFilters = (patch: Partial<ExerciseFilters>) => {
-    savedFilters = { ...savedFilters, ...patch }
-    setFiltersState(savedFilters)
-  }
+  const setFilters = (patch: Partial<ExerciseFilters>) => setFiltersState(saveFilters(patch))
   const [open, setOpen] = useState<string | null>(null)
   const have = useOwnedEquipment()
   const favorites = useFavorites()
@@ -53,7 +52,15 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
     }
     return { list: filterExercises(all, f, ctx), needGear: missingEquipmentCount(all, f, ctx) }
   }, [lx, f, favSet, history, inSession, have, t])
-  const reset = () => setFilters({ ...DEFAULT_FILTERS, sort: f.sort, onlyMyEquipment: f.onlyMyEquipment })
+  // Several buttons disappear when used (a filter's chip, or a card that the filters then hide): focus moves to the one
+  // that took its place, or to the number of results.
+  const page = useRef<HTMLDivElement>(null)
+  const count = useRef<HTMLParagraphElement>(null)
+  const focusAfter = (selector: string, index: number) => focusNth(page.current, selector, index, count.current)
+  const reset = () => {
+    setFilters({ ...DEFAULT_FILTERS, sort: f.sort, onlyMyEquipment: f.onlyMyEquipment })
+    count.current?.focus({ preventScroll: true })
+  }
 
   const needLabel = (x: 'none' | (typeof EQUIPMENT)[number]) => (x === 'none' ? t('browser.needsNone') : t(`equipment.${x}`))
   const active: { key: string; label: string; clear: () => void }[] = [
@@ -69,7 +76,7 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
   ]
 
   return (
-    <div>
+    <div ref={page}>
       <input className="search" type="search" placeholder={t('browser.search')} value={f.query}
         onChange={(e) => setFilters({ query: e.target.value })} aria-label={t('browser.searchAria')} />
       <div className="chips" role="group" aria-label={t('browser.categoryAria')}>
@@ -130,16 +137,16 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
         </div>
       </details>
       {active.length > 0 && (
-        <div className="chips" role="group" aria-label={t('browser.activeAria')}>
-          {active.map((a) => (
-            <button key={a.key} className="chip on" onClick={a.clear} aria-label={t('browser.remove', { label: a.label })}>
+        <div className="chips active-filters" role="group" aria-label={t('browser.activeAria')}>
+          {active.map((a, i) => (
+            <button key={a.key} className="chip on" onClick={() => { a.clear(); focusAfter('.active-filters .chip', i) }} aria-label={t('browser.remove', { label: a.label })}>
               {a.label} <Icon name="x" size={14} />
             </button>
           ))}
           <button className="link" onClick={reset}>{t('browser.clear')}</button>
         </div>
       )}
-      <p className="meta" aria-live="polite">{t('browser.count', { count: list.length })}</p>
+      <p className="meta" aria-live="polite" ref={count} tabIndex={-1}>{t('browser.count', { count: list.length })}</p>
       {needGear > 0 && (
         <p className="gear-note">
           {showAll ? t('browser.showingAll') : t('browser.hidden', { count: needGear })}{' '}
@@ -153,7 +160,7 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
         </p>
       )}
       <ul className="ex-list">
-        {list.map((e) => {
+        {list.map((e, i) => {
           const isOpen = open === e.id
           const n = addedCount?.(e.id) ?? 0
           return (
@@ -166,12 +173,14 @@ export function ExerciseBrowser({ onAdd, addedCount, inSession }: Props) {
                     <span className="meta">{describe(e.mode, e.defaultValue, e.defaultSets, e.perSide)} · {t(`category.${e.category}`)}{e.equipment ? ` · ${e.equipment.map((q) => t(`equipment.${q}`)).join(', ')}` : ''}</span>
                   </span>
                 </button>
-                <button className="btn small" aria-pressed={favSet.has(e.id)} onClick={() => toggleFavorite(e.id)}
+                <button className="btn small star" aria-pressed={favSet.has(e.id)}
+                  onClick={() => { toggleFavorite(e.id); if (f.favoritesOnly) focusAfter('.star', i) }}
                   aria-label={t('browser.favorite', { name: e.name })}>
                   <Icon name="star" size={16} />
                 </button>
                 {onAdd && (
-                  <button className="btn small primary" onClick={() => onAdd(e)} aria-label={t('browser.add', { name: e.name })}>
+                  <button className="btn small primary add" onClick={() => { onAdd(e); if (f.notInSession) focusAfter('.add', i) }}
+                    aria-label={n > 0 ? t('browser.addAgain', { name: e.name, n }) : t('browser.add', { name: e.name })}>
                     {n > 0 ? t('browser.addCount', { n }) : t('common.add')}
                   </button>
                 )}

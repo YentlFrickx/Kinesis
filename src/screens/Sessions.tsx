@@ -44,6 +44,7 @@ export function Sessions() {
   const fileRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const newButton = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const [msg, setMsg] = useState('')
   const [sheet, setSheet] = useState<Sheeted>(null)
   const now = useToday()
@@ -51,8 +52,9 @@ export function Sessions() {
   const resumeSession = savedRun ? sessions.find((s) => s.id === savedRun.sessionId) : undefined
   const resumeSteps = resumeSession ? buildSteps(resumeSession, lookup) : []
   const resumable = validateRun(savedRun, resumeSession, resumeSteps.length)
-  // Drop a saved run that can no longer be resumed (session edited/deleted, or stale).
-  useEffect(() => { if (savedRun && !resumable) clearRun() }, [savedRun, resumable])
+  // Drop a saved run that can no longer be resumed (session edited, or stale). Not when its session is gone: that may have
+  // been deleted just now, and Undo brings it back (until then the run is ignored).
+  useEffect(() => { if (savedRun && resumeSession && !resumable) clearRun() }, [savedRun, resumeSession, resumable])
 
   const onImport = async (file?: File) => {
     if (!file) return
@@ -83,7 +85,7 @@ export function Sessions() {
       <div className="page-top">
         <div>
           <div className="eyebrow">{formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1>{t('sessions.title')}</h1>
+          <h1 ref={heading} tabIndex={-1}>{t('sessions.title')}</h1>
         </div>
         <button className="chip-btn" onClick={() => setSheet({ kind: 'settings' })}><Icon name="sliders" size={16} />{t('settings.open')}</button>
       </div>
@@ -95,7 +97,7 @@ export function Sessions() {
           <div className="eyebrow">{t('resume.step', { n: resumable.index + 1, total: resumeSteps.length })}</div>
           <h2>{t('resume.title', { name: sessionLabel(resumeSession.id, resumeSession.name) })}</h2>
           <button className="btn primary" onClick={() => go(`/play/${resumeSession.id}`)}><Icon name="play" size={18} />{t('resume.resume')}</button>
-          <button className="btn wide" onClick={clearRun}>{t('resume.discard')}</button>
+          <button className="btn wide" onClick={() => { clearRun(); heading.current?.focus() }}>{t('resume.discard')}</button>
         </section>
       )}
 

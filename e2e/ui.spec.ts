@@ -411,6 +411,99 @@ test('focus stays in the generated list after swapping or removing an exercise',
   await expect(swap.first()).toBeFocused()
 })
 
+test('focus stays in the exercise list when a used button disappears', async ({ page }) => {
+  await page.addInitScript(seed([{ ...hold, items: [] }]))
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: '+ Add exercises' }).click()
+  const cards = page.locator('.ex-card')
+  const first = cards.first().getByRole('button', { name: /^Add / })
+  const added = (await cards.first().locator('strong').textContent())!
+  await first.click()
+  await expect(page.getByRole('button', { name: `Add ${added} again (1 in this session)`, exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Not yet in this session', exact: true }).click()
+  await expect(cards.first().locator('strong')).not.toHaveText(added)
+  await first.click() // the added exercise leaves the list
+  await expect(first).toBeFocused()
+
+  const count = page.getByText(/^\d+ exercises?$/)
+  await page.getByRole('button', { name: 'Strength', exact: true }).click()
+  const chips = page.getByRole('group', { name: 'Active filters' }).getByRole('button', { name: /^Remove filter/ })
+  await expect(chips).toHaveCount(2)
+  await chips.first().click()
+  await expect(chips).toHaveCount(1)
+  await expect(chips.first()).toBeFocused()
+  await chips.first().click()
+  await expect(chips).toHaveCount(0)
+  await expect(count).toBeFocused()
+
+  const stars = page.getByRole('button', { name: /^Mark .* as favourite$/ })
+  for (const n of [0, 1]) await stars.nth(n).click()
+  await page.getByRole('button', { name: 'Favourites', exact: true }).click()
+  await expect(stars).toHaveCount(2)
+  await stars.first().click()
+  await expect(stars).toHaveCount(1)
+  await expect(stars.first()).toBeFocused()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(count).toBeFocused()
+})
+
+test('focus is kept after resetting a rest time, undoing a removal and discarding a run', async ({ page }) => {
+  const items = ['forearm-plank', 'push-up'].map((exerciseId, n) => ({ id: `i${n}`, exerciseId, value: 10, sets: 1, restAfterSec: 20 }))
+  await page.addInitScript(seed([{ ...hold, items }]))
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: 'reset', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Increase Plank rest after' })).toBeFocused() // decrease is disabled at 0
+
+  await page.getByRole('button', { name: 'Remove Plank', exact: true }).click()
+  const pushUp = page.locator('.item-toggle', { hasText: 'Push-up' })
+  await expect(pushUp).toBeFocused()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.item')).toHaveCount(2)
+  await expect(pushUp).toBeFocused()
+
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('button', { name: 'End session' })).toBeVisible()
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByRole('heading', { name: /^Continue/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeFocused()
+})
+
+test('undoing the deletion of a session in progress brings its run back too', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+  await page.goto('/#/')
+  const resume = page.getByRole('heading', { name: /^Continue/ })
+  await expect(resume).toBeVisible()
+  await page.getByRole('button', { name: 'More for Hold' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete session' }).click()
+  await expect(resume).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(resume).toBeVisible()
+})
+
+test('a row dragged past the end of the list becomes the last one', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'mouse drag')
+  const items = ['forearm-plank', 'push-up', 'dead-bug'].map((exerciseId, n) => ({ id: `i${n}`, exerciseId, value: 10, sets: 1 }))
+  await page.addInitScript(seed([{ ...hold, items }]))
+  await page.goto('/#/session/hold')
+  await page.getByRole('button', { name: 'Collapse all' }).click()
+  const names = page.locator('.items .item-toggle strong')
+  const [a, b, c] = await names.allTextContents()
+  const grip = (await page.locator('.grip').first().boundingBox())!
+  const list = (await page.locator('.items').boundingBox())!
+  const x = grip.x + grip.width / 2
+  await page.mouse.move(x, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x, list.y + list.height + 30) // one quick move, past every row
+  await expect(names).toHaveText([b, c, a])
+  await page.mouse.move(x, list.y - 30)
+  await expect(names).toHaveText([a, b, c])
+  await page.mouse.up()
+})
+
 test('disabled icon buttons and menu options look disabled', async ({ page }) => {
   await page.addInitScript(seed([{ ...hold, items: [] }]))
   await page.goto('/')
