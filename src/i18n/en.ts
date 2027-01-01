@@ -189,6 +189,7 @@ export const en = {
   'browser.showAll': 'Show all',
   'browser.noMatch': 'No exercises match.',
   'browser.add': 'Add {name}',
+  'browser.addAgain': 'Add {name} again ({n} in this session)',
   'browser.addCount': 'Add ({n})',
   'browser.title': 'Exercises',
   'browser.noFavorites': 'No favourites yet. Tap the star on an exercise to add one.',
