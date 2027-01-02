@@ -1,38 +1,22 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
+import { Stepper } from '../components/Stepper'
 import { Tips } from '../components/Tips'
 import { sessionLabel, useLocalize, useT } from '../i18n'
 import { EXERCISE_MAP, withGear } from '../data/exercises'
 import { EQUIPMENT, LIMITS, MAX_NAME_LENGTH, MAX_NOTE_LENGTH, type Exercise, type Session, type SessionItem } from '../data/types'
 import { describe, formatDuration } from '../lib/format'
 import { dropIndex } from '../lib/dropIndex'
+import { edgeScroll } from '../lib/edgeScroll'
 import { focusNth } from '../lib/focusNth'
 import { go } from '../lib/router'
-import { stepValue } from '../lib/stepper'
 import { buildSteps, estimateSeconds } from '../player/engine'
 import { youllNeed } from '../store/equipment'
 import { startSession } from '../store/run'
 import { fillBlankName, getSession, updateSession, useSessions } from '../store/sessions'
 import { showToast } from '../store/toast'
 import { ExerciseBrowser } from './ExerciseBrowser'
-
-function Stepper({ label, value, min, max, step, seconds = false, onChange }: {
-  label: string; value: number; min: number; max: number; step: number
-  /** Show the value with the unit for seconds. */
-  seconds?: boolean
-  onChange: (v: number) => void
-}) {
-  const t = useT()
-  const move = (direction: 1 | -1) => onChange(stepValue(value, direction, step, min, max))
-  return (
-    <div className="stepper" role="group" aria-label={label}>
-      <button className="btn small" onClick={() => move(-1)} disabled={value <= min} aria-label={t('editor.decrease', { label })}><Icon name="minus" size={16} /></button>
-      <span className="stepper-val">{seconds ? t('unit.seconds', { n: value }) : value}</span>
-      <button className="btn small" onClick={() => move(1)} disabled={value >= max} aria-label={t('editor.increase', { label })}><Icon name="plus" size={16} /></button>
-    </div>
-  )
-}
 
 export function Editor({ id }: { id: string }) {
   useSessions() // re-render on changes
@@ -45,6 +29,7 @@ export function Editor({ id }: { id: string }) {
   const listRef = useRef<HTMLOListElement>(null)
   const pickerHeading = useRef<HTMLHeadingElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
 
   // The picker replaces the editor in place: open it at the top (not as far down as the Add button was), and come back
   // to that button, next to what was just added. Either way focus moves along instead of getting lost.
@@ -70,6 +55,7 @@ export function Editor({ id }: { id: string }) {
     )
   }
 
+  const inSeconds = (n: number) => t('unit.seconds', { n })
   const patch = (fn: (s: Session) => Session) => updateSession(id, fn)
   const setItem = (idx: number, p: Partial<SessionItem>) =>
     patch((s) => ({ ...s, items: s.items.map((it, i) => (i === idx ? { ...it, ...p } : it)) }))
@@ -103,21 +89,46 @@ export function Editor({ id }: { id: string }) {
   // Pointer drag (mouse, touch, pen) on the grip: the item follows the pointer by swapping live. The listeners are on the
   // window: swapping moves the grip in the document, which releases pointer capture, so on the grip itself a quick drag
   // lost the pointer and never saw it released (the next grip that was hovered then went on dragging).
+  // Near the top of the window or the bar at the bottom the page scrolls along, to reach rows that are off screen.
   const onGripDown = (e: PointerEvent<HTMLButtonElement>, idx: number) => {
     if (e.button !== 0 || dragging !== null) return
     const { pointerId } = e
+    const startY = e.clientY
     let at = idx
+    let y = startY
+    let moved = false // a grip that is already near an edge must not scroll the page when it is only pressed
+    let frame = 0
+    let last: number | null = null
     setDragging(at)
-    const move = (ev: globalThis.PointerEvent) => {
-      if (ev.pointerId !== pointerId || !listRef.current) return
-      const to = dropIndex(Array.from(listRef.current.children, (r) => r.getBoundingClientRect()), at, ev.clientY)
+    const reorder = () => {
+      if (!listRef.current) return
+      const to = dropIndex(Array.from(listRef.current.children, (r) => r.getBoundingClientRect()), at, y)
       if (to === at) return
       moveTo(at, to)
       at = to
       setDragging(to)
     }
+    const scroll = (now: number) => {
+      if (!listRef.current) return // the editor was closed during the drag
+      const speed = moved ? edgeScroll(y, 0, barRef.current?.getBoundingClientRect().top ?? window.innerHeight) : 0
+      if (speed && last !== null) {
+        // Whole pixels, at least one: browsers may round a smaller step down to nothing.
+        window.scrollBy(0, Math.sign(speed) * Math.max(1, Math.round((Math.abs(speed) * Math.min(50, now - last)) / 1000)))
+        reorder()
+      }
+      last = now
+      frame = requestAnimationFrame(scroll)
+    }
+    frame = requestAnimationFrame(scroll)
+    const move = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      y = ev.clientY
+      moved ||= Math.abs(y - startY) > 8
+      reorder()
+    }
     const end = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return
+      cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
@@ -178,12 +189,12 @@ export function Editor({ id }: { id: string }) {
       <div className="card rest-settings">
         <div>
           <span className="meta">{t('editor.restSets')}</span>
-          <Stepper label={t('editor.restSetsAria')} value={session.defaultSetRestSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
+          <Stepper label={t('editor.restSetsAria')} value={session.defaultSetRestSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} format={inSeconds}
             onChange={(v) => patch((s) => ({ ...s, defaultSetRestSec: v }))} />
         </div>
         <div>
           <span className="meta">{t('editor.restExercises')}</span>
-          <Stepper label={t('editor.restExercisesAria')} value={session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
+          <Stepper label={t('editor.restExercisesAria')} value={session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} format={inSeconds}
             onChange={(v) => patch((s) => ({ ...s, defaultTransitionSec: v }))} />
         </div>
       </div>
@@ -228,7 +239,7 @@ export function Editor({ id }: { id: string }) {
                 </div>
                 {idx < session.items.length - 1 && <div>
                   <span className="meta">{t('editor.restAfter')}</span>
-                  <Stepper label={`${ex.name} ${t('editor.restAfterAria')}`} value={item.restAfterSec ?? session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} seconds
+                  <Stepper label={`${ex.name} ${t('editor.restAfterAria')}`} value={item.restAfterSec ?? session.defaultTransitionSec} min={LIMITS.rest.min} max={LIMITS.rest.max} step={5} format={inSeconds}
                     onChange={(v) => setItem(idx, { restAfterSec: v })} />
                   {item.restAfterSec !== undefined && (
                     <button className="link tiny" onClick={(e) => {
@@ -261,7 +272,7 @@ export function Editor({ id }: { id: string }) {
 
       <button className="btn wide" ref={addButton} onClick={() => setPicking(true)}>{t('editor.addButton')}</button>
 
-      <div className="bar">
+      <div className="bar" ref={barRef}>
         <span className="meta">{t('dur.approx', { duration: formatDuration(estimateSeconds(steps)) })}</span>
         <button className="btn primary" disabled={steps.length === 0} onClick={() => startSession(id)}><Icon name="play" size={16} />{t('editor.start')}</button>
       </div>

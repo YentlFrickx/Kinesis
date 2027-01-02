@@ -20,6 +20,14 @@ describe('history store', () => {
     expect((await load(Object.fromEntries(data))).h.getHistory()).toHaveLength(2)
   })
 
+  it('files a session that ended earlier (app suspended) under the time it ended', async () => {
+    const { h } = await load()
+    const now = Date.now()
+    h.recordCompletion('s', 'Noticed first', 60, undefined, undefined, now - 1000)
+    h.recordCompletion('s', 'Ended before', 60, undefined, undefined, now - 5000)
+    expect(h.getHistory().map((x) => [x.sessionName, x.completedAt])).toEqual([['Noticed first', now - 1000], ['Ended before', now - 5000]])
+  })
+
   it('caps at 500 entries, dropping the oldest', async () => {
     const { h } = await load()
     for (let i = 0; i < 505; i++) h.recordCompletion('s', `n${i}`, 1)

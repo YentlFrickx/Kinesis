@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Figure } from '../animation/Figure'
 import { Icon } from '../components/Icon'
+import { Stepper } from '../components/Stepper'
 import { EXERCISE_MAP } from '../data/exercises'
 import { BODY_AREAS, CATEGORIES, EQUIPMENT, MAX_NAME_LENGTH, type BodyArea, type Category, type SessionItem } from '../data/types'
 import { INTENSITIES, estimateItems, generateSession, nameMinutes, notesAfterEdit, replacementFor, SET_REST_SEC, TRANSITION_SEC, type Intensity } from '../lib/generator'
@@ -76,11 +77,7 @@ export function Generator() {
 
       <div className="card">
         <span className="meta">{t('gen.duration')}</span>
-        <div className="stepper" role="group" aria-label={t('gen.durationAria')}>
-          <button className="btn small" disabled={minutes <= 5} aria-label={t('gen.decreaseDuration')} onClick={() => change(setMinutes)(minutes - 5)}><Icon name="minus" size={16} /></button>
-          <span className="stepper-val">{t('unit.minutes', { n: minutes })}</span>
-          <button className="btn small" disabled={minutes >= 90} aria-label={t('gen.increaseDuration')} onClick={() => change(setMinutes)(minutes + 5)}><Icon name="plus" size={16} /></button>
-        </div>
+        <Stepper label={t('gen.durationAria')} value={minutes} min={5} max={90} step={5} format={(n) => t('unit.minutes', { n })} onChange={change(setMinutes)} />
 
         <span className="meta">{t('gen.categories')}</span>
         <div className="chips" role="group" aria-label={t('gen.categories')}>

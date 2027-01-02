@@ -90,7 +90,8 @@ export function Sessions() {
         <button className="chip-btn" onClick={() => setSheet({ kind: 'settings' })}><Icon name="sliders" size={16} />{t('settings.open')}</button>
       </div>
 
-      {msg && <p className="notice" role="status">{msg}</p>}
+      {/* Always there: screen readers ignore a live region that appears together with its content. */}
+      <div role="status">{msg && <p className="notice">{msg}</p>}</div>
 
       {resumable && resumeSession && (
         <section className="hero resume" aria-label={t('resume.title', { name: sessionLabel(resumeSession.id, resumeSession.name) })}>
