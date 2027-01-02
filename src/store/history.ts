@@ -104,17 +104,18 @@ export const getHistory = () => entries
 /** Completed sessions, newest first. */
 export const useHistory = () => useSyncExternalStore(subscribe, () => entries)
 
-export function recordCompletion(sessionId: string, sessionName: string, durationSec: number, categories?: HistoryEntry['categories'], items?: WorkoutItem[]): HistoryEntry {
+/** Adds a completed session. `completedAt` lies in the past when the run ended while the app was suspended. */
+export function recordCompletion(sessionId: string, sessionName: string, durationSec: number, categories?: HistoryEntry['categories'], items?: WorkoutItem[], completedAt = Date.now()): HistoryEntry {
   const entry: HistoryEntry = {
     id: crypto.randomUUID(),
     sessionId,
     sessionName,
-    completedAt: Date.now(),
+    completedAt,
     durationSec: Math.max(0, Math.round(durationSec)),
     ...(categories ? { categories } : {}),
     ...(items ? { items } : {}),
   }
-  commit([entry, ...entries].slice(0, MAX_ENTRIES))
+  commit(newestFirst([entry, ...entries]))
   return entry
 }
 

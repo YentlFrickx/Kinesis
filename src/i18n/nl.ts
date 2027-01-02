@@ -217,8 +217,6 @@ export const nl: Partial<Record<MessageKey, string>> = {
   'gen.or': ' of ',
   'gen.duration': 'Duur',
   'gen.durationAria': 'Duur',
-  'gen.decreaseDuration': 'Duur verlagen',
-  'gen.increaseDuration': 'Duur verhogen',
   'gen.categories': 'Categorieën',
   'gen.focus': 'Focusgebieden (optioneel)',
   'gen.equipment': 'Materiaal dat je hebt',

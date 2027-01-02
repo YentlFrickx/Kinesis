@@ -63,6 +63,9 @@ export function Player({ id }: { id: string }) {
   const lastSec = useRef<number | null>(null)
   const activeMs = useRef(restored?.activeMs ?? 0)
   const recorded = useRef(false)
+  // When the timer ran out. Earlier than the moment it is noticed if the app was suspended (a locked phone): a session
+  // that ended just before midnight belongs to that day, not to the one on which the phone is picked up again.
+  const endedAt = useRef<number | undefined>(undefined)
   const [reward, setReward] = useState<{ milestones: MilestoneId[]; comeback: number } | null>(null)
   // A manual rep step waits for Done and has no Pause/Resume button, so a pause (a restored run starts paused, or the user
   // skipped here while paused) does not hold it: the figure used to stand still and the time was not logged. The pause
@@ -110,7 +113,9 @@ export function Player({ id }: { id: string }) {
       const now = Date.now()
       const dt = Math.max(0, now - last)
       last = now
-      activeMs.current += activeTime(steps, snap.current, dt, autoReps)
+      const counted = activeTime(steps, snap.current, dt, autoReps)
+      activeMs.current += counted
+      if (advance(steps, snap.current, dt, autoReps).finished) endedAt.current ??= last - (dt - counted)
       setState((s) => advance(steps, s, dt, autoReps))
     }
     const t = setInterval(tick, 100)
@@ -144,13 +149,14 @@ export function Player({ id }: { id: string }) {
       setSheet(null) // the timer may run out under an open sheet: "Do it again" would start with it still open
       if (!recorded.current && session) {
         recorded.current = true
+        const previous = getHistory()[0]?.completedAt
         const entry = recordCompletion(
           session.id, sessionLabel(session.id, session.name), activeMs.current / 1000,
-          sessionCategories(session, (i) => EXERCISE_MAP.get(i)?.category), snapshotItems(session.items),
+          sessionCategories(session, (i) => EXERCISE_MAP.get(i)?.category), snapshotItems(session.items), endedAt.current,
         )
         setReward({
           milestones: syncMilestones(),
-          comeback: comebackDays(getHistory()[1]?.completedAt, entry.completedAt),
+          comeback: comebackDays(previous, entry.completedAt),
         })
       }
       beep(660, 200)
@@ -269,7 +275,7 @@ export function Player({ id }: { id: string }) {
           const text = workoutText(sessionLabel(session.id, session.name), session.items, (i, g) => { const e = EXERCISE_MAP.get(i); return e && lx(withGear(e, g)) }, t)
           showToast(t((await copyText(text)) ? 'share.copied' : 'share.failed'))
         }}><Icon name="copy" size={18} />{t('share.copy')}</button>
-        <button className="btn wide" onClick={() => nav(() => { recorded.current = false; activeMs.current = 0; setReward(null); setState(initState(steps, autoReps)); setPaused(false) })}>{t('player.again')}</button>
+        <button className="btn wide" onClick={() => nav(() => { recorded.current = false; endedAt.current = undefined; activeMs.current = 0; setReward(null); setState(initState(steps, autoReps)); setPaused(false) })}>{t('player.again')}</button>
         {/* The player renders without the app shell and its toast, so the copy result was never shown here. */}
         <Toast />
       </div>

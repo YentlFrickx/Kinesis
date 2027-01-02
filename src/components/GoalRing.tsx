@@ -49,7 +49,7 @@ export function GoalRing({ editable = false }: { editable?: boolean }) {
       <div className="goal-edit">
         <span className="meta">{t('goal.weekly')}</span>
         <button className="btn small" aria-label={t('goal.decrease')} disabled={goal <= 1} onClick={() => changeGoal(goal - 1)}><Icon name="minus" size={16} /></button>
-        <strong>{goal}</strong>
+        <strong aria-live="polite">{goal}</strong>
         <button className="btn small" aria-label={t('goal.increase')} disabled={goal >= MAX_GOAL} onClick={() => changeGoal(goal + 1)}><Icon name="plus" size={16} /></button>
       </div>
     </div>

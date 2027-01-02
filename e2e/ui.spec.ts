@@ -504,6 +504,63 @@ test('a row dragged past the end of the list becomes the last one', async ({ pag
   await page.mouse.up()
 })
 
+test('dragging to the edge of the window scrolls on to rows that are off screen', async ({ page }, info) => {
+  const touch = info.project.name === 'mobile'
+  const cdp = touch ? await page.context().newCDPSession(page) : undefined
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp!.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const move = (x: number, y: number) => (touch ? send('touchMove', [{ x, y }]) : page.mouse.move(x, y))
+  const items = ['forearm-plank', 'push-up', 'glute-bridge', 'dead-bug', 'step-up', 'wall-sit'].map((exerciseId, n) => ({ id: `i${n}`, exerciseId, value: 10, sets: 1 }))
+  await page.addInitScript(seed([{ ...hold, items }]))
+  await page.goto('/#/session/hold')
+  const names = page.locator('.items .item-toggle strong')
+  const [a, ...rest] = await names.allTextContents()
+  await expect(names.last()).not.toBeInViewport()
+  const grip = (await page.locator('.grip').first().boundingBox())!
+  const bar = (await page.locator('.bar').boundingBox())!
+  const x = grip.x + grip.width / 2
+  const y = grip.y + grip.height / 2
+  if (touch) await send('touchStart', [{ x, y }])
+  else { await page.mouse.move(x, y); await page.mouse.down() }
+  await move(x, bar.y - 5) // and hold it there
+  await expect(names).toHaveText([...rest, a], { timeout: 15_000 })
+  await move(x, 5)
+  await expect(names).toHaveText([a, ...rest], { timeout: 15_000 })
+  await (touch ? send('touchEnd', []) : page.mouse.up())
+  await expect(page.locator('.item.dragging')).toHaveCount(0)
+  const scrolled = () => page.evaluate(() => window.scrollY)
+  const at = await scrolled()
+  await page.waitForTimeout(300)
+  expect(await scrolled()).toBe(at)
+})
+
+test('a session that ended before midnight on a locked phone counts for that day', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 0, 6, 23, 50) })
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/play/hold')
+  await expect(page.getByRole('heading', { name: 'Plank', level: 1 })).toBeVisible()
+  await page.clock.fastForward('08:00:00')
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByRole('heading', { name: 'Yesterday' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
+})
+
+test('screen readers hear new stepper values and import results', async ({ page }) => {
+  await page.addInitScript(seed([hold]))
+  await page.goto('/#/generate')
+  const duration = page.getByRole('group', { name: 'duration', exact: true })
+  await duration.getByRole('button', { name: 'Increase duration' }).click()
+  await expect(duration.locator('[aria-live=polite]')).toHaveText('25 min')
+  for (let i = 0; i < 4; i++) await duration.getByRole('button', { name: 'Decrease duration' }).click()
+  await expect(duration.locator('[aria-live=polite]')).toHaveText('5 min')
+  await expect(duration.getByRole('button', { name: 'Decrease duration' })).toBeDisabled()
+  await page.goto('/#/')
+  // The region has to be there before the message is.
+  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
+  await expect(page.getByRole('status')).toBeAttached()
+  await expect(page.getByRole('status')).toBeEmpty()
+})
+
 test('disabled icon buttons and menu options look disabled', async ({ page }) => {
   await page.addInitScript(seed([{ ...hold, items: [] }]))
   await page.goto('/')
